@@ -808,7 +808,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--students", type=int, default=12000, help="students left after the dashboard's filters")
     ap.add_argument("--dropout", type=float, default=0.15, help="target share of DESERTOR among them")
-    ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--seed", type=int, default=209)
     ap.add_argument("--out", type=Path, default=ROOT / "src" / "vendor")
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)

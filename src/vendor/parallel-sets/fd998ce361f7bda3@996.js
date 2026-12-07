@@ -757,8 +757,9 @@ function _ntileVariables(config1,config2,config3){return(
 
 function _computeNTiles(d3){return(
 function computeNTiles(data, variable, n) {
+  // Missing values must not count as 0 (+null === 0)
   const values = data
-    .map((d) => +d[variable])
+    .map((d) => (d[variable] == null || d[variable] === "" ? NaN : +d[variable]))
     .filter((v) => !isNaN(v))
     .sort(d3.ascending);
 
@@ -798,9 +799,11 @@ function _quartiledData(config1,nConfigs,config2,config3,parallelsetDataFiltered
     const { variable, ntiles, groupVar } = cfg;
     if (!variable) continue;
 
+    const toNum = (v) => (v == null || v === "" ? NaN : +v);
+
     function safeScale(dataSubset) {
       const numericValues = dataSubset
-        .map((d) => +d[variable])
+        .map((d) => toNum(d[variable]))
         .filter((v) => !isNaN(v));
 
       if (numericValues.length < ntiles) return null;
@@ -814,7 +817,7 @@ function _quartiledData(config1,nConfigs,config2,config3,parallelsetDataFiltered
       result = result.map((d) => ({
         ...d,
         [`${variable}_ntile`]:
-          !scale || isNaN(+d[variable]) ? null : scale(+d[variable])
+          !scale || isNaN(toNum(d[variable])) ? null : scale(toNum(d[variable]))
       }));
     } else {
       const grouped = d3.group(result, (d) => d[groupVar]);
@@ -828,7 +831,7 @@ function _quartiledData(config1,nConfigs,config2,config3,parallelsetDataFiltered
           values.map((d) => ({
             ...d,
             [`${variable}_ntile`]:
-              !scale || isNaN(+d[variable]) ? null : scale(+d[variable])
+              !scale || isNaN(toNum(d[variable])) ? null : scale(toNum(d[variable]))
           }))
         );
       }

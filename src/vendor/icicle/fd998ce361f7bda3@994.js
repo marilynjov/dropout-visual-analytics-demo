@@ -842,7 +842,7 @@ function _ntileVariables(configsData){return(
 function _computeNTiles(d3){return(
 function computeNTiles(data, variable, n) {
   const values = data
-    .map((d) => +d[variable])
+    .map((d) => (d[variable] == null || d[variable] === "" ? NaN : +d[variable]))
     .filter((v) => !isNaN(v))
     .sort(d3.ascending);
 
@@ -884,7 +884,7 @@ function _quartiledData(configsData,parallelsetDataFiltered,computeNTiles,d3)
       const colName = `${variable}_cut${v}`;
       result = result.map((d) => ({
         ...d,
-        [colName]: isNaN(+d[variable]) ? null : +d[variable] >= v ? `>= ${v}` : `< ${v}`
+        [colName]: isNaN((d[variable] == null || d[variable] === "" ? NaN : +d[variable])) ? null : (d[variable] == null || d[variable] === "" ? NaN : +d[variable]) >= v ? `>= ${v}` : `< ${v}`
       }));
       continue;
     }
@@ -893,7 +893,7 @@ function _quartiledData(configsData,parallelsetDataFiltered,computeNTiles,d3)
 
     function safeScale(dataSubset) {
       const numericValues = dataSubset
-        .map((d) => +d[variable])
+        .map((d) => (d[variable] == null || d[variable] === "" ? NaN : +d[variable]))
         .filter((v) => !isNaN(v));
 
       if (numericValues.length < ntiles) return null;
@@ -907,7 +907,7 @@ function _quartiledData(configsData,parallelsetDataFiltered,computeNTiles,d3)
       result = result.map((d) => ({
         ...d,
         [colName]:
-          !scale || isNaN(+d[variable]) ? null : scale(+d[variable])
+          !scale || isNaN((d[variable] == null || d[variable] === "" ? NaN : +d[variable])) ? null : scale((d[variable] == null || d[variable] === "" ? NaN : +d[variable]))
       }));
     } else {
       const grouped = d3.group(result, (d) => d[groupVar]);
@@ -921,7 +921,7 @@ function _quartiledData(configsData,parallelsetDataFiltered,computeNTiles,d3)
           values.map((d) => ({
             ...d,
             [colName]:
-              !scale || isNaN(+d[variable]) ? null : scale(+d[variable])
+              !scale || isNaN((d[variable] == null || d[variable] === "" ? NaN : +d[variable])) ? null : scale((d[variable] == null || d[variable] === "" ? NaN : +d[variable]))
           }))
         );
       }

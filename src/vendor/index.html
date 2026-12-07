@@ -785,6 +785,9 @@
         "val_CIUDADES PRINCIPALES": "MAIN CITIES",
         "val_CIUDADES INTERMEDIAS": "INTERMEDIATE CITIES",
         "val_PEQUEÑAS MEDIANAS": "SMALL/MEDIUM CITIES",
+        // School group (school's median Saber 11 score below / above 340)
+        "val_Col menor": "Lower-scoring school",
+        "val_Col mayor": "Higher-scoring school",
         // Swatch color-mode descriptions
         swatch_rank_low: "−", swatch_rank_high: "+",
         swatch_risk_low: "− Low risk", swatch_risk_high: "+ High risk",
@@ -792,6 +795,7 @@
         swatch_hotspot_low: "− Safe zone", swatch_hotspot_high: "+ Critical zone",
         swatch_outlier_low: "− Normal", swatch_outlier_high: "+ Atypical",
         swatch_deviation_low: "− Under-represented", swatch_deviation_high: "+ Over-represented",
+        filter_all: "All",
         // Color mode labels
         color_by: "Color by:",
         colormode_rank: "Group size", colormode_risk: "Risk profiles",
@@ -888,6 +892,7 @@
         swatch_hotspot_low: "− Zona segura", swatch_hotspot_high: "+ Zona crítica",
         swatch_outlier_low: "− Normal", swatch_outlier_high: "+ Atípico",
         swatch_deviation_low: "− Subrepresentado", swatch_deviation_high: "+ Sobrerepresentado",
+        filter_all: "Todo",
         // Color mode labels
         color_by: "Color por:",
         colormode_rank: "Tamaño de grupos", colormode_risk: "Perfiles de riesgo",
@@ -1403,7 +1408,7 @@
         if ((mode === 'deviation' || mode === 'deviationGlobal') && node.depth > 0) {
           const levelOrder = window._currentLevelOrder || [];
           const varName = levelOrder[node.depth - 1] || '';
-          const displayName = (window.tv ? window.tv(varName) : null) || varName;
+          const displayName = (window.tc ? window.tc(varName) : null) || varName;
           hovVarEl.textContent = displayName;
           hovVarEl.style.display = '';
         } else {
@@ -1511,6 +1516,11 @@
     mainPS.variable({
       fulfilled(v) {
         if (Array.isArray(v) && v.length) window._totalData = v;
+        // The filter panels may have been built from an early streamed batch; rebuild their options from the full data
+        if (Array.isArray(v) && v.length > (window._parallelsetDataPlain?.length || 0)) {
+          window._parallelsetDataPlain = v;
+          if (typeof window.syncFilterVisibility === 'function') window.syncFilterVisibility();
+        }
         if (typeof updateFilterStats === 'function') updateFilterStats();
       }
     }).define(["parallelsetDataPlain"], v => v);
@@ -2841,7 +2851,7 @@
         const todoCb = document.createElement('input');
         todoCb.type = 'checkbox';
         todoCb.checked = window._extraFilters[col].size === 0;
-        todoRow.append(todoCb, document.createTextNode('\u00a0Todo'));
+        todoRow.append(todoCb, document.createTextNode('\u00a0' + (window.t ? window.t('filter_all', 'Todo') : 'Todo')));
         panel.appendChild(todoRow);
 
         const sel = document.createElement('select');
