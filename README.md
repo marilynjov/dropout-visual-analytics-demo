@@ -100,3 +100,7 @@ scripts/             the synthetic data generator
 backend/             optional Flask server for shared links
 docs/images/         screenshots used in this README
 ```
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The synthetic data in this repository may be reused freely.
