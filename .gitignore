@@ -1,0 +1,10 @@
+.DS_Store
+/dist/
+node_modules/
+yarn-error.log
+backend/data
+src/_file
+backend/venv/
+**/.DS_Store
+backend/data/interactions/
+

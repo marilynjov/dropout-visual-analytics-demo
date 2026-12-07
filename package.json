@@ -1,0 +1,16 @@
+{
+  "name": "dropout-dashboard",
+  "type": "module",
+  "scripts": {
+    "dev": "observable preview --host 0.0.0.0",
+    "build": "observable build",
+    "clean": "observable clean",
+    "viz": "lsof -ti :3002 | xargs kill -9 2>/dev/null; npx http-server src/vendor -p 3002 --cors -o /"
+  },
+  "devDependencies": {
+    "@observablehq/framework": "latest"
+  },
+  "dependencies": {
+    "@observablehq/runtime": "^5.9.9"
+  }
+}

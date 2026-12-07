@@ -1,0 +1,14 @@
+{
+  "name": "@uniandesvis/parallel-sets",
+  "main": "d33e95b3f266096a@587.js",
+  "version": "587.0.0",
+  "homepage": "https://observablehq.com/@uniandesvis/parallel-sets",
+  "author": {
+    "name": "uniandesvis",
+    "url": "https://observablehq.com/@uniandesvis"
+  },
+  "type": "module",
+  "peerDependencies": {
+    "@observablehq/runtime": "4 - 5"
+  }
+}

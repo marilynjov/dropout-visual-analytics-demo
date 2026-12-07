@@ -1,0 +1,14 @@
+{
+  "name": "fd998ce361f7bda3",
+  "main": "fd998ce361f7bda3@994.js",
+  "version": "994.0.0",
+  "homepage": "https://observablehq.com/d/fd998ce361f7bda3",
+  "author": {
+    "name": "uniandesvis",
+    "url": "https://observablehq.com/@uniandesvis"
+  },
+  "type": "module",
+  "peerDependencies": {
+    "@observablehq/runtime": "4 - 5"
+  }
+}

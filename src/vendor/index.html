@@ -1,0 +1,3350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Analisis de desercion</title>
+  <link rel="stylesheet" type="text/css" href="./parallel-sets/inspector.css">
+  <script src="https://cdn.jsdelivr.net/npm/i18next@23/dist/umd/i18next.min.js"></script>
+  <style>
+    * { font-size: 12px; box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 8px;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f5;
+    }
+
+    .container {
+      background: white;
+      padding: 14px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 0;
+      margin-bottom: 4px;
+    }
+
+    .tab-btn {
+      padding: 6px 18px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: #888;
+      margin-bottom: -2px;
+      border-radius: 4px 4px 0 0;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover { color: #444; }
+
+    .tab-btn.active {
+      color: #1a73e8;
+      border-bottom-color: #1a73e8;
+    }
+
+    /* ── Unified filter row ── */
+    .filter-row {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 10px;
+    }
+
+    /* Left: toggle + filter content */
+    .filter-panel {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      background: #f9f9f9;
+      border-radius: 6px;
+    }
+
+    /* Toggle tabs — matches .tab-btn style */
+    .filter-toggle {
+      display: flex;
+      gap: 0;
+      align-self: flex-start;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .filter-toggle-btn {
+      padding: 4px 14px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: none;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      color: #888;
+      margin-bottom: -2px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .filter-toggle-btn.active {
+      color: #1a73e8;
+      border-bottom-color: #1a73e8;
+    }
+
+    .filter-toggle-btn:not(.active):hover { color: #444; }
+
+    /* Filter content panels */
+    .filter-content { display: none; }
+    .filter-content.active { display: flex; flex-direction: row; gap: 12px; }
+
+    /* Simple mode: column layout (two rows) */
+    #filter-simple.active { flex-direction: column; }
+
+    .simple-sliders-row {
+      display: flex;
+      flex-direction: row;
+      gap: 20px;
+      align-items: flex-start;
+      padding: 15px;
+      gap: 80px;
+      
+    }
+
+    .simple-sliders-row > div { flex: 1; min-width: 0; }
+
+    #filter-periodo .label, #filter-estrato .label {
+      width: auto !important;
+      min-width: 0 !important;
+    }
+
+
+    .simple-selectors-row {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      padding: 15px;
+      gap: 4%;
+      
+    }
+
+    .simple-selectors-row > div { flex: none; width: 140px; }
+
+    .fm-panel {
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      padding: 2px 0;
+    }
+    .fm-search {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.3rem 0.5rem;
+      border: none;
+      border-bottom: 1px solid var(--theme-foreground-fainter);
+      font-size: 0.78rem;
+      background: transparent;
+      color: var(--theme-foreground);
+      outline: none;
+    }
+    .fm-search:focus {
+      background: color-mix(in srgb, #4e79a7 6%, var(--theme-background));
+    }
+    .fm-todo-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      padding: 3px 6px;
+      cursor: pointer;
+      color: var(--theme-foreground);
+    }
+    .fm-todo-row input { accent-color: #4e79a7; cursor: pointer; }
+    .fm-list {
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .fm-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--theme-foreground);
+      user-select: none;
+    }
+    .fm-item:hover { background: var(--theme-background-alt); }
+    .fm-item.is-checked { background: color-mix(in srgb, #4e79a7 10%, transparent); }
+    .fm-item input[type="checkbox"] { accent-color: #4e79a7; cursor: pointer; flex-shrink: 0; }
+
+    /* Advanced mode: navio variables + brush */
+    #navio-variables {
+      flex-shrink: 0;
+      width: 260px;
+      padding: 15px;
+    }
+
+    #navio-filter {
+      flex:auto;
+      min-width: 0;
+    }
+
+    /* ── Configs column (right of filter panel, PS only) ── */
+    .configs-column {
+      flex-shrink: 0;
+      width: 300px;
+      padding: 8px;
+      background: #f9f9f9;
+      border-radius: 6px;
+    }
+    #configs-panel { display: flex; flex-direction: column; gap: 6px; }
+    .configs-header {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: #444;
+      padding-bottom: 6px; border-bottom: 1px solid #e0e0e0;
+    }
+    .configs-header span { flex: 1; }
+    .configs-stepper {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .configs-stepper button {
+      width: 20px; height: 20px; border: 1px solid #bbb; background: white;
+      border-radius: 3px; cursor: pointer; font-size: 14px; line-height: 1;
+      display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .configs-stepper button:hover { background: #f0f0f0; }
+    .configs-stepper .count { font-size: 11px; min-width: 16px; text-align: center; }
+    #configs-list {
+      overflow-y: auto;
+      max-height: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .config-form-item { padding: 8px 0; }
+    .config-form-item + .config-form-item { border-top: 1px solid #e8e8e8; }
+    .config-form-item label { display: block; font-size: 10px; color: #666; margin-bottom: 2px; }
+    .config-form-item select { width: 100%; font-size: 11px; padding: 2px 4px; margin-bottom: 5px; }
+    .config-ntiles { display: flex; gap: 10px; font-size: 11px; margin-bottom: 5px; }
+    .config-ntiles label { display: inline-flex; align-items: center; gap: 3px; color: #444; font-size: 11px; }
+    .config-form-title { font-size: 11px; font-weight: 600; color: #555; margin-bottom: 5px; }
+
+    /* ── Bottom layout: controls sidebar | chart ── */
+    .layout {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .controls {
+      flex-shrink: 0;
+      width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      background: #f5f5f5;
+      border-radius: 8px;
+    }
+
+    #chart-container, #icicle-chart-container {
+      flex: 1;
+      min-width: 0;
+    }
+    #chart-container { overflow: hidden; }
+
+    /* ── Chart sections (tab-switched) ── */
+    .chart-bottom { display: none; }
+    .chart-bottom.active { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Hide Observable inspect noise */
+    .observablehq--inspect { display: none; }
+
+    /* navioVariables: stack label above the select box */
+    #navio-variables .observablehq-input,
+    #navio-variables form {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    #navio-variables label { display: block; margin-bottom: 2px; }
+    #navio-variables select { width: 100%; }
+
+    /* attributesSelected: let the tag container grow with its content */
+    #attribute-select {
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      flex: 1;
+    }
+
+    #attribute-select > * {
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+
+    /* ── Loading overlay ── */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(245, 245, 245, 0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 150;
+      gap: 14px;
+      backdrop-filter: blur(2px);
+    }
+    #loading-overlay.visible { display: flex; }
+    #loading-overlay.hiding {
+      animation: fadeOutOverlay 0.4s ease forwards;
+    }
+    @keyframes fadeOutOverlay {
+      to { opacity: 0; pointer-events: none; }
+    }
+    .loading-spinner {
+      width: 44px; height: 44px;
+      border: 5px solid #e0e0e0;
+      border-top-color: #1a73e8;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-label {
+      font-size: 13px; color: #555; font-weight: 500; letter-spacing: 0.02em;
+    }
+
+    /* ── Login overlay ── */
+    #login-overlay {
+      position: fixed;
+      inset: 0;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .login-box {
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      text-align: center;
+      width: 300px;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 10px;
+      margin: 15px 0;
+    }
+
+    .login-box button { padding: 10px 20px; cursor: pointer; }
+    #error-msg { color: red; font-size: 14px; }
+
+    /* ── Filter stats summary ── */
+    #filter-stats {
+      font-size: 11px; color: #444;
+      display: flex; flex-direction: column; gap: 5px;
+      padding: 7px 10px; background: white;
+      border-radius: 5px; border: 1px solid #e0e0e0;
+    }
+    .stats-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stats-count { font-weight: 700; font-size: 13px; color: #1a1a1a; }
+    .stats-pct { color: #666; font-size: 11px; }
+    .stats-bar-wrap {
+      flex: 1; min-width: 120px; height: 6px;
+      background: #e8e8e8; border-radius: 3px; overflow: hidden;
+    }
+    .stats-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+    .stats-status { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stats-status-item { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #555; }
+    .stats-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Filter overview bar ── */
+    .filter-overview {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 5px 10px; background: #F9F9F9;
+      border: 1px solid #d0deff; border-radius: 6px; min-height: 30px;
+    }
+    .filter-overview-label {
+      font-size: 11px; color: #666; font-weight: 600; white-space: nowrap;
+    }
+    .filter-pills { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; align-items: center; }
+    .filter-pill {
+      background: #3A96F8; color: white; border-radius: 10px;
+      padding: 2px 8px; font-size: 10px; white-space: nowrap;
+    }
+    .filter-pill.navio { background: #e67e22; }
+    .filter-pill-empty { font-size: 11px; color: #aaa; font-style: italic; }
+    .hidden { display: none !important; }
+    #reset-filters-btn {
+      padding: 3px 10px; cursor: pointer; font-size: 11px;
+      border: 1px solid #c62828; color: #c62828; background: white;
+      border-radius: 10px; white-space: nowrap; margin-left: auto;
+      transition: background 0.15s;
+    }
+    #reset-filters-btn:hover:not(:disabled) { background: #ffebee; }
+    #reset-filters-btn:disabled { opacity: 0.35; cursor: default; border-color: #aaa; color: #aaa; }
+
+    /* ── Save / Snapshot ── */
+    .save-row { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+    #save-view-btn { padding: 5px 14px; cursor: pointer; font-size: 12px; border: 1px solid #1a73e8; color: #1a73e8; background: white; border-radius: 4px; }
+    #save-view-btn:hover { background: #e8f0fe; }
+    #copy-link-btn { padding: 5px 14px; cursor: pointer; font-size: 12px; border: 1px solid #1a73e8; color: #1a73e8; background: white; border-radius: 4px; }
+    #copy-link-btn:hover { background: #e8f0fe; }
+    #save-count { font-size: 11px; color: #888; }
+
+    #saved-views { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+
+    .snapshot-card {
+      background: white; border-radius: 8px; padding: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: flex; flex-direction: column; gap: 8px;
+      border: 2px solid transparent;
+    }
+    .snapshot-card.promoted { border-color: #1a73e8; }
+
+    .snapshot-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .snapshot-header strong { font-size: 13px; }
+    .snapshot-time { font-size: 11px; color: #888; }
+    .snapshot-actions { margin-left: auto; display: flex; gap: 4px; }
+    .snapshot-actions button { font-size: 11px; padding: 3px 8px; cursor: pointer; border: 1px solid #ccc; background: white; border-radius: 3px; }
+    .snapshot-actions button:hover { background: #f0f0f0; }
+    .snapshot-actions .btn-delete { border-color: #e57373; color: #c62828; }
+    .snapshot-actions .btn-delete:hover { background: #ffebee; }
+
+    .snapshot-filters { font-size: 11px; color: #555; background: #f5f5f5; padding: 6px 8px; border-radius: 4px; line-height: 1.6; }
+    .snapshot-body { display: flex; gap: 12px; border-top: 1px solid #eee; padding-top: 8px; align-items: flex-start; }
+    .snapshot-insight { flex: 0 0 270px; display: flex; flex-direction: column; gap: 4px; }
+    .snapshot-insight label { font-size: 10px; color: #999; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+    .snapshot-insight textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 12px; line-height: 1.5; color: #333; border: 1px solid #ddd; border-radius: 4px; padding: 6px 8px; min-height: 80px; font-family: inherit; background: #fafafa; }
+    .snapshot-insight textarea:focus { outline: none; border-color: #1a73e8; background: white; }
+    .snapshot-svg-wrap { flex: 1; overflow-x: auto; min-width: 0; }
+    .snapshot-svg-wrap svg { width: 100%; height: auto; display: block; }
+    .snapshot-svg-wrap .dimension rect { stroke: none; fill-opacity: 0; }
+    .snapshot-svg-wrap .dimension > rect, .snapshot-svg-wrap .category-background { fill: #fff; }
+    .snapshot-svg-wrap .dimension > rect { display: none; }
+    .snapshot-svg-wrap .category rect { fill-opacity: 0; }
+    .snapshot-svg-wrap .dimension tspan.name { font-size: 1.4em; fill: #444; font-weight: 600; font-family: 'Inter', system-ui, sans-serif; letter-spacing: 0.02em; }
+    .snapshot-svg-wrap .dimension tspan.sort { fill: #aaa; font-size: 0.75em; opacity: 0; }
+    .snapshot-svg-wrap .dimension line { stroke: #ccc; stroke-width: 1px; }
+    .snapshot-svg-wrap .category text { font-family: 'Inter', system-ui, sans-serif; font-size: 0.9em; font-weight: 430; fill: #333; letter-spacing: 0.01em; }
+    .snapshot-svg-wrap .ribbon path { stroke-opacity: 0; fill-opacity: .28; }
+    .snapshot-svg-wrap .ribbon path.active { fill-opacity: .75; }
+    .snapshot-svg-wrap .ribbon-mouse path { fill-opacity: 0; stroke-opacity: 0; }
+
+    /* ── Variable Dictionary drawer ── */
+    #dict-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.32);
+      z-index: 1100; display: none;
+    }
+    #dict-overlay.open { display: block; }
+
+    #dict-drawer {
+      position: fixed; top: 0; right: -400px; width: 380px; height: 100vh;
+      background: #fff; box-shadow: -4px 0 24px rgba(0,0,0,0.18);
+      z-index: 1101; transition: right 0.28s ease;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    #dict-drawer.open { right: 0; }
+
+    #dict-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px 12px; border-bottom: 1px solid #e8e8e8;
+      background: #f8f9fa; flex-shrink: 0;
+    }
+    #dict-header h3 { margin: 0; font-size: 14px; font-weight: 700; color: #1a1a2e; letter-spacing: 0.02em; }
+    #dict-close-btn {
+      background: none; border: none; font-size: 18px; cursor: pointer;
+      color: #666; line-height: 1; padding: 2px 6px; border-radius: 4px;
+    }
+    #dict-close-btn:hover { background: #eee; color: #333; }
+
+    #dict-content { flex: 1; overflow-y: auto; padding: 12px 16px 20px; }
+
+    .dict-section { margin-bottom: 18px; }
+    .dict-section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: #1a73e8; margin: 0 0 6px;
+      padding-bottom: 4px; border-bottom: 1.5px solid #e3edf9;
+    }
+    .dict-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .dict-table tr { border-bottom: 1px solid #f0f0f0; }
+    .dict-table tr:last-child { border-bottom: none; }
+    .dict-varname {
+      font-family: 'Menlo', 'Consolas', monospace; font-size: 11px;
+      font-weight: 600; color: #1a1a2e; white-space: nowrap;
+      padding: 5px 10px 5px 0; vertical-align: top; width: 38%;
+    }
+    .dict-desc { color: #444; padding: 5px 0; vertical-align: top; line-height: 1.4; }
+
+    .dict-scope-note {
+      background: #f0f6ff; border-left: 3px solid #1a73e8;
+      border-radius: 0 6px 6px 0; padding: 10px 12px; margin-bottom: 16px;
+      font-size: 12px; color: #333; line-height: 1.5;
+    }
+    .dict-scope-note strong { color: #1a1a2e; display: block; margin-bottom: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .dict-scope-note ul { margin: 4px 0 0; padding-left: 16px; }
+    .dict-scope-note li { margin-bottom: 2px; }
+
+    /* ── Help drawer tabs ── */
+    #dict-tab-bar {
+      display: flex; border-bottom: 2px solid #e8e8e8;
+      background: #f8f9fa; flex-shrink: 0;
+    }
+    .dict-tab {
+      flex: 1; padding: 8px 4px; font-size: 12px; font-weight: 600;
+      border: none; background: none; cursor: pointer; color: #666;
+      border-bottom: 2px solid transparent; margin-bottom: -2px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .dict-tab:hover { color: #1a73e8; }
+    .dict-tab.active { color: #1a73e8; border-bottom-color: #1a73e8; }
+
+    #help-content { flex: 1; overflow-y: auto; padding: 12px 16px 20px; display: none; }
+    #help-content.active { display: block; }
+    #dict-content.hidden { display: none; }
+
+    /* ── Instruction cards (collapsible) ── */
+    .help-card { margin-bottom: 12px; border: 1px solid #e8edf4; border-radius: 8px; overflow: hidden; }
+    .help-card-header {
+      background: #f0f6ff; padding: 10px 14px; font-size: 12px;
+      font-weight: 700; color: #1a1a2e; letter-spacing: 0.03em;
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      user-select: none;
+    }
+    .help-card-header:hover { background: #e3edf9; }
+    .help-card-chevron { font-size: 10px; transition: transform 0.2s; color: #1a73e8; }
+    .help-card.open .help-card-chevron { transform: rotate(180deg); }
+    .help-card-body { display: none; padding: 12px 14px; font-size: 12px; color: #333; line-height: 1.55; }
+    .help-card.open .help-card-body { display: block; }
+    .help-card-body p { margin: 0 0 8px; }
+    .help-card-body p:last-child { margin-bottom: 0; }
+    .help-card-body ul { margin: 4px 0 8px; padding-left: 18px; }
+    .help-card-body li { margin-bottom: 3px; }
+    .help-card-body kbd {
+      display: inline-block; padding: 1px 5px; font-size: 10px;
+      background: #f0f0f0; border: 1px solid #ccc; border-radius: 3px;
+      font-family: monospace; line-height: 1.4;
+    }
+    .help-gif { display: block; width: 100%; border-radius: 5px; margin: 10px 0 4px; border: 1px solid #e0e0e0; cursor: zoom-in; }
+    .help-gif-note { font-size: 10px; color: #999; text-align: center; margin-bottom: 6px; }
+    #help-lightbox { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; cursor: zoom-out; }
+    #help-lightbox.open { display: flex; }
+    #help-lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); pointer-events: none; }
+    .help-gif-placeholder {
+      width: 100%; padding: 24px 0; margin: 10px 0 4px; box-sizing: border-box;
+      background: #f5f7fa; border: 1.5px dashed #c8d4e8; border-radius: 5px;
+      text-align: center; font-size: 11px; color: #aaa;
+    }
+
+    #dict-trigger {
+      position: fixed; bottom: 24px; right: 24px;
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #1a73e8; color: #fff; border: none;
+      font-size: 18px; font-weight: 700; cursor: pointer;
+      z-index: 1050; box-shadow: 0 2px 10px rgba(26,115,232,0.4);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    #dict-trigger:hover { background: #1558b0; }
+  </style>
+</head>
+<body>
+  <!-- Loading overlay (shown after login while data loads) -->
+  <div id="loading-overlay">
+    <div class="loading-spinner"></div>
+    <span class="loading-label" id="loading-label">Loading…</span>
+  </div>
+
+  <!-- Protected Content -->
+  <div id="protected-content" style="display:none;">
+    <div class="container">
+
+      <!-- ── Unified filter row ── -->
+      <div class="filter-row">
+
+        <!-- Left: toggle + filter content -->
+        <div class="filter-panel">
+          <!-- Stats summary bar -->
+          <div id="filter-stats"><span style="color:#aaa;font-size:11px">Loading…</span></div>
+
+          <div class="filter-toggle">
+            <button class="filter-toggle-btn active" data-filter="simple">Simple</button>
+            <button class="filter-toggle-btn" data-filter="advanced">Avanzado</button>
+          </div>
+
+          <!-- Simple: sliders row + selectors row -->
+          <div class="filter-content active" id="filter-simple">
+            <div class="simple-sliders-row">
+              <div id="filter-periodo"></div>
+              <div id="filter-estrato"></div>
+            </div>
+            <div class="simple-selectors-row">
+              <div id="extra-filters-container" style="display:flex;flex-direction:row;gap:16px;flex-wrap:wrap;flex:1 1 auto;min-width:0;"></div>
+            </div>
+          </div>
+
+          <!-- Advanced: navio variables + navio brush -->
+          <div class="filter-content" id="filter-advanced">
+            <div id="navio-variables"></div>
+            <div id="navio-filter"></div>
+          </div>
+        </div>
+
+        <!-- Right: configs column (shared across tabs) -->
+        <div class="configs-column" id="ps-configs">
+          <div id="configs-panel"></div>
+        </div>
+
+      </div>
+
+      <!-- ── Filter overview bar ── -->
+      <div class="filter-overview" id="filter-overview">
+        <span class="filter-overview-label">Filtros activos:</span>
+        <div class="filter-pills" id="filter-pills">
+          <span class="filter-pill-empty">None</span>
+        </div>
+        <button id="reset-filters-btn" onclick="resetFilters()" disabled>Eliminar filtros</button>
+      </div>
+
+      <!-- Tabs + Save -->
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="tabs" style="flex:1; margin-bottom:0;">
+          <button class="tab-btn active" data-tab="parallel-sets">Parallel Sets</button>
+          <button class="tab-btn" data-tab="icicle">Icicle</button>
+        </div>
+        <div class="save-row">
+          <button id="save-view-btn">Guardar vista</button>
+          <button id="copy-link-btn" onclick="copyStateLink()">Compartir</button>
+          <span id="save-count"></span>
+
+        </div>
+      </div>
+
+      <!-- ── Parallel Sets bottom (controls + chart) ── -->
+      <div class="chart-bottom active" id="tab-parallel-sets">
+        <div class="layout">
+          <div class="controls" id="ps-controls">
+            <div class="control-item" id="height-slider"></div>
+            <div class="control-item" id="tension-slider"></div>
+            <!-- attribute-select starts here; JS moves it to icicle controls on tab switch -->
+            <div class="control-item" id="attribute-select"></div>
+          </div>
+          <div id="chart-container"></div>
+        </div>
+        <button id="lang-toggle" onclick="toggleLanguage()" title="Switch language / Cambiar idioma"
+            style="padding:5px 10px;cursor:pointer;font-size:11px;border:1px solid #888;color:#444;background:white;border-radius:4px;font-weight:700;width:36px;letter-spacing:0.04em;">EN</button>
+      </div>
+
+      <!-- ── Icicle bottom (controls + chart) ── -->
+      <div class="chart-bottom" id="tab-icicle">
+        <div class="layout">
+          <div class="controls" id="icicle-controls">
+            <div id="swatch-hovered-var" style="display:none;font-size:10px;color:#333;font-weight:600;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+            <div class="control-item" style="position:relative;margin-top:16px;">
+              <div id="icicle-swatch"></div>
+              <div id="swatch-actual-min" style="display:none;position:absolute;top:-1px;bottom:0;width:2px;background:rgba(0,0,0,0.7);pointer-events:none;"><span id="swatch-actual-min-label" style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;color:#222;white-space:nowrap;line-height:1;font-weight:600;"></span></div>
+              <div id="swatch-actual-max" style="display:none;position:absolute;top:-1px;bottom:0;width:2px;background:rgba(0,0,0,0.7);pointer-events:none;"><span id="swatch-actual-max-label" style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;color:#222;white-space:nowrap;line-height:1;font-weight:600;"></span></div>
+            </div>
+            <div id="icicle-swatch-labels" style="display:flex;justify-content:space-between;font-size:10px;color:#666;margin-top:2px;padding:0 2px;">
+              <span id="swatch-label-low"></span>
+              <span id="swatch-label-high"></span>
+            </div>
+            <div class="control-item" id="icicle-height-control"></div>
+            <div class="control-item">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#444;cursor:pointer;">
+                <input type="checkbox" id="icicle-sort-alpha">
+                Ordenar alfabéticamente
+              </label>
+            </div>
+            <!-- attribute-select is moved here by JS when this tab is active -->
+          </div>
+          <div id="icicle-chart-container"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Saved Views ── -->
+    <div id="saved-views"></div>
+
+  </div>
+
+  <!-- ── Variable Dictionary / Help Drawer ── -->
+  <div id="dict-overlay" onclick="closeDictDrawer()"></div>
+  <div id="help-lightbox" onclick="this.classList.remove('open')"><img id="help-lightbox-img" src="" alt=""></div>
+  <div id="dict-drawer">
+    <div id="dict-header">
+      <h3 id="dict-title">Ayuda</h3>
+      <button id="dict-close-btn" onclick="closeDictDrawer()">&#x2715;</button>
+    </div>
+    <div id="dict-tab-bar">
+      <button class="dict-tab active" data-tab="variables" onclick="switchDictTab('variables')">📖 Variables</button>
+      <button class="dict-tab" data-tab="instructions" onclick="switchDictTab('instructions')">🎓 Instrucciones</button>
+    </div>
+    <div id="dict-content"></div>
+    <div id="help-content"></div>
+  </div>
+  <button id="dict-trigger" onclick="openDictDrawer()" title="Ayuda">?</button>
+
+  <!-- ── i18n: translation resources ── -->
+  <script>
+    window.dashboardI18n = {
+      en: { translation: {
+        // UI
+        save_view: "Save view", share: "Share",
+        active_filters: "Active filters", clear_filters: "Clear filters", none: "None",
+        loading: "Loading…", loading_data: "Loading data…", rendering: "Rendering chart…",
+        simple: "Simple", advanced: "Advanced",
+        attributes_label: "Attributes to display", navio_label: "Navio View (CTRL+Click)",
+        // Filter pill prefixes
+        height: "Height", tension: "Tension",
+        period: "Period", stratum: "Stratum", faculty: "Faculty group",
+        city: "School city", admission: "Admission", status: "Status",
+        ciudad_label: "School city",
+        // Config panel
+        variables_to_partition: "Variables to partition",
+        variable: "Variable", type: "Type", group_by: "Group by",
+        no_grouping: "No grouping", select_variable: "Select variable…",
+        quartiles: "Quartiles (4)", deciles: "Deciles (10)", threshold: "Threshold",
+        threshold_placeholder: "e.g. 3.5", row_height: "Row height",
+        sort_alpha: "Sort alphabetically",
+        // Column names (keys = original Spanish column names from data)
+        
+        col_CODIGO_ESTUDIANTE: "STUDENT_ID", col_ESTATUS_ESTUDIANTE: "STUDENT_STATUS", col_ESTRATO_SOCIAL: "SOCIAL_STRATUM",
+        col_TIPO_ADMISION: "ADMISSION_TYPE",
+        col_CODIGO_FACULTAD: "FACULTY", col_CODIGO_PROGRAMA: "MAIN_PROGRAM",
+        col_PROGRAMA_PRINCIPAL: "MAIN_PROGRAM", col_NIVEL_PROGRAMA: "PROGRAM_LEVEL",
+        col_NIVEL_PROGRAMA_1: "PROGRAM_LEVEL",
+        col_GRUPO_SEMESTRE: "SEMESTER_GROUP",
+        col_GRUPO_PUNTAJE: "SCORE_GROUPS", col_TOTAL_SEMESTRES: "TOTAL_SEMESTERS",
+        col_TOTAL_SEMESTRES_MATRICULADOS: "Total Semesters", col_PRIMER_PERIODO: "FIRST_PERIOD",
+        col_PRIMER_PERIODO_HISTORIAL: "FIRST_PERIOD_HISTORIAL", col_ULTIMO_PERIODO: "LAST_PERIOD",
+        col_ULTIMO_PERIODO_HISTORIAL: "LAST_PERIOD_HISTORIAL", col_PREV_PROGRAM: "Previous Program",
+        
+        col_PROGRAMA_DOBLE: "SECOND_PROGRAM", col_DOUBLE_PROGRAM: "SECOND_PROGRAM",
+        col_CUARTIL_PGA: "GPA_Q", col_CUARTIL_ICFES_COLEGIO: "SABER11_SCHOOL_Q",
+        col_INCOMPLETOS_TOTALES: "TOTAL_INCOMPLETE", col_PRUEBAS_ACADEMICAS: "ACADEMIC_CHECK",
+        col_SUSPENSIONES: "SUSPENSIONS", col_GRUPO_FACULT: "FACULTY_GROUP", col_GRUPO_CIUDAD: "CITY_GROUP",
+        col_CAT_CIUDADES: "CITY", col_PGA: "GPA", col_GRUPO_TASA_APROBACION: "APPROVAL_RATE_GROUP",
+        col_PORCENTAJE_CREDITOS_APROBADOS: "APPROVAL_RATE", col_PUNTAJE_ICFES: "SABER11_SCORE",
+        col_GRUPO_COLEGIO: "SCHOOL_GROUP", col_PROGRAMA_ANTERIOR: "LAST_PROGRAM", col_NIVEL_PROGRAMA_ANTERIOR: "LAST_PROGRAM_LEVEL",
+        col_FINANCIAMIENTO: "FINANCING", col_FINANCIAMIENTO_HISTORICO: "HISTORIC_FINANCING", col_ULTIMO_FINANCIAMIENTO: "LAST_FINANCING",
+        // Columns with _ACUMULADAS / _ACUMULADOS suffixes (actual SQL field names)
+        col_SUSPENSIONES_ACUMULADAS: "SUSPENSIONS", col_PRUEBAS_ACADEMICAS_ACUMULADAS: "ACADEMIC_CHECK",
+        col_INCOMPLETOS_TOTALES_ACUMULADOS: "INCOMPLETES",
+        col_TOTAL_SEMESTRES_MATRICULADOS: "TOTAL_SEMESTERS",
+        // Quartile columns (from quartile_periods CTE)
+        col_quartile_pga: "GPA_Q", col_quartile_porcentaje_aprobado: "COMPLETION_Q",
+        // Period and school columns
+        col_PERIODO_HISTORIAL: "ACADEMIC_PERIOD",
+        col_NOMBRE_COLEGIO: "SCHOOL_NAME", col_puntaje_median_colegio: "SCHOOL_SABER11_MEDIAN",
+        col_MEDIANA_ICFES_COL: "MEDIAN_SCHOOL_SCORE",
+        // Root node translation
+        "val_Total Pregrado": "Total selected",
+        // Categorical values
+        val_GRADUADO: "GRADUATE", val_DESERTOR: "DROPOUT",
+        val_ACTIVO: "ACTIVE", val_INACTIVO: "INACTIVE",
+        val_Pregrado: "Undergraduate", val_Posgrado: "Graduate Program",
+        val_Transferencia: "Internal Transfer", val_Intercambio: "Exchange",
+        "val_Primer Ingreso": "First Admission", "val_Transferencia Externa": "External Transfer",
+        val_Convenio: "Agreement", val_Reingreso: "Readmission",
+        "val_Examen Internacional - Pregrado": "International Exam - Undergraduate",
+        "val_Opción 1 (ICFES)": "Option 1 (SABER11_SCORE)",
+        "val_Pregrado con Título Pregrado": "Second Undergraduate Degree",
+        "val_Admisión Prueba Virtual": "Virtual Exam Admission",
+        "val_Admisión Ranking Colegio": "School Ranking Admission",
+        "val_Admisión Open Year": "Open Year Admission",
+        "val_Puntaje ICFES Opción 2": "SABER11 Score Option 2",
+        "val_Admisión PGA Colegio": "School GPA Admission",
+        "val_Reserva de Cupo": "Deferred Admission",
+        "val_Extensión Universitaria": "University Extension",
+        "val_Puntaje ICFES": "SABER11 Score",
+        "val_Admisión Universidad Top 100": "Top 100 University Admission",
+        "val_Admisión Universidad Nacional": "National University Admission",
+        // Ciudad categories
+        "val_BOGOTA, CHIA": "BOGOTA, CHIA",
+        "val_CIUDADES PRINCIPALES": "MAIN CITIES",
+        "val_CIUDADES INTERMEDIAS": "INTERMEDIATE CITIES",
+        "val_PEQUEÑAS MEDIANAS": "SMALL/MEDIUM CITIES",
+        // Swatch color-mode descriptions
+        swatch_rank_low: "−", swatch_rank_high: "+",
+        swatch_risk_low: "− Low risk", swatch_risk_high: "+ High risk",
+        swatch_success_low: "− Less success", swatch_success_high: "+ More success",
+        swatch_hotspot_low: "− Safe zone", swatch_hotspot_high: "+ Critical zone",
+        swatch_outlier_low: "− Normal", swatch_outlier_high: "+ Atypical",
+        swatch_deviation_low: "− Under-represented", swatch_deviation_high: "+ Over-represented",
+        // Color mode labels
+        color_by: "Color by:",
+        colormode_rank: "Group size", colormode_risk: "Risk profiles",
+        colormode_success: "Success profiles", colormode_hotspot: "Critical dropout zones",
+        colormode_outlier: "Atypical cases", colormode_fragmentation: "Fragmentation",
+        colormode_deviation: "Per-level proportion deviation (subgroup vs. parent group)",
+        colormode_deviationGlobal: "Global proportion deviation (shared scale, all groups)",
+        
+        // Filter summary
+        attrs: "Attrs", default_filters: "Default filters",
+        search: "Search…",
+      }},
+      es: { translation: {
+        // UI
+        save_view: "Guardar vista", share: "Compartir",
+        active_filters: "Filtros activos", clear_filters: "Limpiar filtros", none: "Ninguno",
+        loading: "Cargando…", loading_data: "Cargando datos…", rendering: "Generando gráficas…",
+        simple: "Simple", advanced: "Avanzado",
+        attributes_label: "Atributos a visualizar", navio_label: "Vista Navio (CTRL+Click)",
+        // Filter pill prefixes
+        height: "Altura", tension: "Tensión",
+        period: "Periodo", stratum: "Estrato", faculty: "Facultad",
+        city: "Ciudad colegio", admission: "Admisión", status: "Estado",
+        ciudad_label: "Ciudad colegio",
+        // Config panel
+        variables_to_partition: "Variables a particionar",
+        variable: "Variable", type: "Tipo", group_by: "Agrupar por",
+        no_grouping: "Sin agrupación", select_variable: "Seleccionar variable…",
+        quartiles: "Cuartiles (4)", deciles: "Deciles (10)", threshold: "Umbral",
+        threshold_placeholder: "ej. 3.5", row_height: "Altura de fila",
+        sort_alpha: "Ordenar alfabéticamente",
+        // Column names (keys = original Spanish column names from data)
+        col_CODIGO_ESTUDIANTE: "CODIGO_ESTUDIANTE",
+        col_ESTATUS_ESTUDIANTE: "ESTATUS_ESTUDIANTE", col_ESTRATO_SOCIAL: "ESTRATO_SOCIAL",
+        col_TIPO_ADMISION: "TIPO_ADMISION", col_CODIGO_FACULTAD: "FACULTAD",
+        col_CODIGO_FACULTAD_PROGRAMA_1: "FACULTAD", col_CODIGO_PROGRAMA: "PROGRAMA_PRINCIPAL",
+        col_PROGRAMA_PRINCIPAL: "PROGRAMA_PRINCIPAL", col_NIVEL_PROGRAMA: "NIVEL_PROGRAMA",
+        col_NIVEL_PROGRAMA_1: "NIVEL_PROGRAMA",
+        col_GRUPO_SEMESTRE: "GRUPO_SEMESTRE",
+        col_GRUPO_PUNTAJE: "GRUPO_PUNTAJE", col_TOTAL_SEMESTRES: "TOTAL_SEMESTRES",
+        col_TOTAL_SEMESTRES_MATRICULADOS: "TOTAL_SEMESTRES", col_PRIMER_PERIODO: "PRIMER_PERIODO",
+        col_PRIMER_PERIODO_HISTORIAL: "PRIMER_PERIODO", col_ULTIMO_PERIODO: "ULTIMO_PERIODO",
+        col_ULTIMO_PERIODO_HISTORIAL: "ULTIMO_PERIODO", col_PREV_PROGRAM: "PROGRAMA_ANTERIOR",
+        col_CODIGO_PROGRAMA_2: "PROGRAMA_DOBLE",
+        col_CUARTIL_PGA: "PGA_Q", col_CUARTIL_ICFES_COLEGIO: "ICFES_COLEGIO_Q",
+        col_INCOMPLETOS_TOTALES: "INCOMPLETOS_TOTALES", col_PRUEBAS_ACADEMICAS: "PRUEBAS_ACADEMICAS",
+        col_SUSPENSIONES: "SUSPENSIONES", col_GRUPO_FACULT: "GRUPO_FACULTAD",
+        col_CAT_CIUDADES: "CIUDAD", col_PGA: "PGA", col_GRUPO_TASA_APROBACION: "GRUPO_TASA_APROBACION",
+        col_PORCENTAJE_CREDITOS_APROBADOS: "TASA_DE_APROBACION", col_PUNTAJE_ICFES: "PUNTAJE_ICFES",
+        col_SABER11_SCORE: "PUNTAJE_ICFES", col_GRUPO_COLEGIO: "GRUPO_COLEGIO", col_PROGRAMA_ANTERIOR: "PROGRAMA_ANTERIOR",
+        col_FINANCIAMIENTO: "FINANCIAMIENTO", col_FINANCIAMIENTO_HISTORICO: "FINANCIAMIENTO_HISTORICO", col_ULTIMO_FINANCIAMIENTO: "ULTIMO_FINANCIAMIENTO",
+        // Columns with _ACUMULADAS / _ACUMULADOS suffixes (actual SQL field names)
+        col_SUSPENSIONES_ACUMULADAS: "SUSPENSIONES", col_PRUEBAS_ACADEMICAS_ACUMULADAS: "PRUEBAS_ACADEMICAS",
+        col_INCOMPLETOS_TOTALES_ACUMULADOS: "INCOMPLETOS_TOTALES",
+        col_TOTAL_SEMESTRES_MATRICULADOS: "TOTAL_SEMESTRES",
+        // Quartile columns (from quartile_periods CTE)
+        col_quartile_pga: "PGA_Q", col_quartile_porcentaje_aprobado: "%_APROBADOS_Q",
+        col_quartile_icfes_colegio: "ICFES_COLEGIO_Q",
+        // Period and school columns
+        col_PERIODO_HISTORIAL: "PERIODO_HISTORIAL",
+        col_NOMBRE_COLEGIO: "NOMBRE_COLEGIO", col_puntaje_median_colegio: "MEDIANA_ICFES_COLEGIO",
+        col_MEDIANA_ICFES_COL: "MEDIANA_ICFES_COL",
+        // Root node
+        "val_Total Pregrado": "Total seleccionados",
+        // Categorical values (same as raw data)
+        val_GRADUADO: "GRADUADO", val_DESERTOR: "DESERTOR",
+        val_ACTIVO: "ACTIVO", val_INACTIVO: "INACTIVO",
+        val_Pregrado: "Pregrado", val_Posgrado: "Posgrado",
+        val_Transferencia: "Transferencia", val_Intercambio: "Intercambio",
+        "val_Primer Ingreso": "Primer Ingreso", "val_Transferencia Externa": "Transferencia Externa",
+        val_Convenio: "Convenio", val_Reingreso: "Reingreso",
+        "val_Examen Internacional - Pregrado": "Examen Internacional - Pregrado",
+        "val_Opción 1 (ICFES)": "Opción 1 (ICFES)",
+        "val_Pregrado con Título Pregrado": "Pregrado con Título Pregrado",
+        "val_Admisión Prueba Virtual": "Admisión Prueba Virtual",
+        "val_Admisión Ranking Colegio": "Admisión Ranking Colegio",
+        "val_Admisión Open Year": "Admisión Open Year",
+        "val_Puntaje ICFES Opción 2": "Puntaje ICFES Opción 2",
+        "val_Admisión PGA Colegio": "Admisión PGA Colegio",
+        "val_Reserva de Cupo": "Reserva de Cupo",
+        "val_Extensión Universitaria": "Extensión Universitaria",
+        "val_Puntaje ICFES": "Puntaje ICFES",
+        "val_Admisión Universidad Top 100": "Admisión Universidad Top 100",
+        "val_Admisión Universidad Nacional": "Admisión Universidad Nacional",
+        // Ciudad categories
+        "val_BOGOTA, CHIA": "BOGOTA, CHIA",
+        "val_CIUDADES PRINCIPALES": "CIUDADES PRINCIPALES",
+        "val_CIUDADES INTERMEDIAS": "CIUDADES INTERMEDIAS",
+        "val_PEQUEÑAS MEDIANAS": "PEQUEÑAS MEDIANAS",
+        // Swatch color-mode descriptions
+        swatch_rank_low: "−", swatch_rank_high: "+",
+        swatch_risk_low: "− Bajo riesgo", swatch_risk_high: "+ Alto riesgo",
+        swatch_success_low: "− Menor éxito", swatch_success_high: "+ Mayor éxito",
+        swatch_hotspot_low: "− Zona segura", swatch_hotspot_high: "+ Zona crítica",
+        swatch_outlier_low: "− Normal", swatch_outlier_high: "+ Atípico",
+        swatch_deviation_low: "− Subrepresentado", swatch_deviation_high: "+ Sobrerepresentado",
+        // Color mode labels
+        color_by: "Color por:",
+        colormode_rank: "Tamaño de grupos", colormode_risk: "Perfiles de riesgo",
+        colormode_success: "Perfiles de éxito", colormode_hotspot: "Zonas críticas de deserción",
+        colormode_outlier: "Casos atípicos", colormode_deviation: "Desviación de proporción por nivel",
+        colormode_fragmentation: "Fragmentación",
+        colormode_deviationGlobal: "Desviación de proporción global (escala compartida, todos los grupos)",
+        // Filter summary
+        attrs: "Attrs", default_filters: "Filtros predeterminados",
+        search: "Buscar…",
+      }}
+    };
+
+    // Initialize i18next synchronously (resources provided inline — no async loader needed)
+    i18next.init({
+      lng: localStorage.getItem('dashboard_lang') || 'es',
+      resources: window.dashboardI18n,
+      interpolation: { escapeValue: false }
+    });
+    window.t  = (key, fb) => { try { return i18next.t(key, { defaultValue: fb ?? key }); } catch { return fb ?? key; } };
+    window.tv = (val) => { try { return i18next.t('val_' + val, { defaultValue: val }); } catch { return val; } };
+    window.tc = (col) => {
+      try {
+        const MISS = '\x00';
+        const exact = i18next.t('col_' + col, { defaultValue: MISS });
+        if (exact !== MISS) return exact;
+        // Fallback: try uppercase (SQL outputs lowercase aliases like grupo_pga, cat_ciudades)
+        const upper = i18next.t('col_' + col.toUpperCase(), { defaultValue: MISS });
+        if (upper !== MISS) return upper;
+        // Handle ntile suffixes: _Q4, _D10, _cut<val>
+        const m = col.match(/^(.+?)(_Q\d+|_D\d+|_cut[\d.]+)$/);
+        if (m) {
+          const base = window.tc(m[1]);
+          if (base !== m[1]) return base + m[2];
+        }
+        return col;
+      } catch { return col; }
+    };
+
+    // Set lang button text immediately (DOM is available here since we're in <body> after the button)
+    // Done after DOMContentLoaded to be safe
+    document.addEventListener('DOMContentLoaded', () => {
+      const lb = document.getElementById('lang-toggle');
+      if (lb) lb.textContent = i18next.language.toUpperCase();
+    });
+  </script>
+
+  <script type="module">
+    import {Runtime, Library, Inspector} from "./parallel-sets/runtime.js";
+    import definePS from "./parallel-sets/index.js";
+    import defineIcicle from "./icicle/index.js";
+
+    const runtime = new Runtime(new Library());
+
+    // ── Parallel Sets runtime ──
+    const mainPS = runtime.module(definePS, name => {
+      if (name === "viewof periodo")
+        return new Inspector(document.querySelector("#filter-periodo"));
+      if (name === "viewof estratoRange")
+        return new Inspector(document.querySelector("#filter-estrato"));
+
+      if (name === "viewof navioVariables")
+        return new Inspector(document.querySelector("#navio-variables"));
+      if (name === "viewof parallelsetDataFiltered")
+        return new Inspector(document.querySelector("#navio-filter"));
+      if (name === "viewof myHeight")
+        return new Inspector(document.querySelector("#height-slider"));
+      if (name === "viewof tension")
+        return new Inspector(document.querySelector("#tension-slider"));
+      if (name === "viewof attributesSelected")
+        return new Inspector(document.querySelector("#attribute-select"));
+      if (name === "chart")
+        return new Inspector(document.querySelector("#chart-container"));
+      return name ? true : null; // named cells run silently; anonymous display cells (like the config row) must not run or they steal the DOM elements
+    });
+
+
+    // ── Store plain data whenever it resolves ──
+    // DuckDB streams in batches — keep the largest array seen so availability
+    // checks always use the most complete dataset, not just the last tiny batch.
+    mainPS.variable().define(["parallelsetDataPlain"], data => {
+      if (!window._parallelsetDataPlain || data.length > window._parallelsetDataPlain.length) {
+        window._parallelsetDataPlain = data;
+      }
+      if (typeof window.syncFilterVisibility === 'function') window.syncFilterVisibility();
+    });
+
+    // ── Keep a reference to the live navio widget so resetFilters can clear it ──
+    mainPS.variable().define(["viewof parallelsetDataFiltered"], widget => {
+      window._navioWidget = widget;
+    });
+
+    // ── Track navio dimension selection for filter pills ──
+    mainPS.variable().define(["defaultDimensions"], dims => {
+      if (!window._defaultNavioVariables && Array.isArray(dims) && dims.length)
+        window._defaultNavioVariables = [...dims];
+    });
+    mainPS.variable().define(["navioVariables"], vars => {
+      if (Array.isArray(vars) && vars.length) {
+        window._navioVariables = [...vars];
+        if (typeof updateFilterOverview === 'function') updateFilterOverview();
+      }
+    });
+
+    // ── Sync filter visibility whenever attributesSelected changes ──
+    // Guard against empty-array transient yields from multiAutoSelect on initial render.
+    mainPS.variable().define(["attributesSelected"], attrs => {
+      if (Array.isArray(attrs) && attrs.length > 0) window._savedAttributesSelected = [...attrs];
+      if (typeof window.syncFilterVisibility === 'function') window.syncFilterVisibility();
+    });
+
+    // ── Seed selection and data from catCols + parallelsetDataFiltered ──
+    // parallelsetDataFiltered resolves before parallelsetDataPlain observer fires reliably,
+    // so capture it here as the data source for building filter panels.
+    mainPS.variable().define(["catCols", "parallelsetDataFiltered"], (catCols, pfData) => {
+      if (Array.isArray(pfData) && pfData.length > 0) {
+        window._parallelsetDataFiltered = pfData;
+        if (!window._parallelsetDataPlain) window._parallelsetDataPlain = pfData;
+      }
+      if (Array.isArray(catCols) && catCols.length > 0 &&
+          (!window._savedAttributesSelected || window._savedAttributesSelected.length === 0)) {
+        window._savedAttributesSelected = catCols.slice(0, 4);
+      }
+      if (typeof window.syncFilterVisibility === 'function') window.syncFilterVisibility();
+    });
+
+    // ── Extra filters: reactive trigger for dynamic (non-Observable-backed) filters ──
+    window._extraFilters = {};
+    mainPS.variable().define("_extraFiltersTrigger", ["Generators"], Generators =>
+      Generators.observe(notify => {
+        window._notifyExtraFilters = v => notify(v);
+        notify(0);
+        return () => { window._notifyExtraFilters = null; };
+      })
+    );
+    mainPS.redefine("filteredBase",
+      ["parallelsetDataPlain","periodo","estratoRange","_extraFiltersTrigger"],
+      function(parallelsetDataPlain, periodo, estratoRange, _trigger) {
+        return parallelsetDataPlain.filter(d => {
+          if (d.PRIMER_PERIODO < periodo[0] || d.PRIMER_PERIODO > periodo[1]) return false;
+          if (d.ESTRATO_SOCIAL < estratoRange[0] || d.ESTRATO_SOCIAL > estratoRange[1]) return false;
+          const extra = window._extraFilters || {};
+          for (const col in extra) {
+            const allowed = extra[col];
+            if (allowed.size > 0 && !allowed.has(String(d[col]))) return false;
+          }
+          return true;
+        });
+      }
+    );
+
+    // ── Bridges: share PS's filter + configs with icicle ──
+    // Each notify function is set when icicle's Generators.observe initializes,
+    // then called whenever the corresponding PS cell updates.
+    const bridge = {
+      parallelsetDataFiltered: null,
+      levelOrder: null,  // fed by attributesSelected from PS
+    };
+
+    function watchPS(psCell, bridgeKey = psCell) {
+      mainPS.variable({
+        fulfilled(value) {
+          if (bridge[bridgeKey]) bridge[bridgeKey](value);
+        }
+      }).define([psCell], v => v);
+    }
+
+    // Capture filtered data for filter-panel building as soon as it resolves.
+    // This is more reliable than the parallelsetDataPlain observer because
+    // parallelsetDataFiltered resolves in the same tick as catCols (via quartiledData).
+    mainPS.variable({
+      fulfilled(value) {
+        if (Array.isArray(value) && value.length > 0) {
+          window._parallelsetDataFiltered = value;
+          if (!window._parallelsetDataPlain) window._parallelsetDataPlain = value;
+        }
+        if (typeof window.syncFilterVisibility === 'function') window.syncFilterVisibility();
+      }
+    }).define(["parallelsetDataFiltered"], v => v);
+
+    watchPS("parallelsetDataFiltered");
+    // attributesSelected in PS drives levelOrder in icicle (same data: array of column names)
+    watchPS("attributesSelected", "levelOrder");
+
+    // ── Icicle runtime ──
+    const mainIcicle = runtime.module(defineIcicle, name => {
+      if (name === "viewof swatch")
+        return new Inspector(document.querySelector("#icicle-swatch"));
+      if (name === "icicle")
+        return new Inspector(document.querySelector("#icicle-chart-container"));
+      return name ? true : null; // named cells run silently; anonymous display cells must not run
+    });
+
+    // Capture the selectedColorMode Mutable so we can set it directly without going
+    // through the DOM select or redefining the cell (which would break reactivity).
+    mainIcicle.variable({
+      fulfilled(m) { window._colorModeMutable = m; }
+    }).define(["mutable selectedColorMode"], m => m);
+
+    // Remove hidden color modes (fragmentation, retention) from the selector after each icicle render.
+    mainIcicle.variable({
+      fulfilled() {
+        const sel = document.querySelector('#icicle-chart-container select');
+        if (!sel) return;
+        ['fragmentation', 'retention'].forEach(v => {
+          const opt = sel.querySelector(`option[value="${v}"]`);
+          if (opt) opt.remove();
+        });
+      }
+    }).define(["icicle"], v => v);
+
+    // Override icicle's cells to follow PS values instead of their own inputs.
+    function bridgeCell(cellName) {
+      mainIcicle.redefine(
+        cellName,
+        ["Generators"],
+        (Generators) => Generators.observe(notify => { bridge[cellName] = notify; })
+      );
+    }
+
+    bridgeCell("parallelsetDataFiltered");
+    bridgeCell("levelOrder");
+
+    // ── Dynamic config panel ──
+    window._configsList = [{ variable: null, ntiles: 4, groupVar: '(No grouping)' }];
+    window._numericCols = [];
+    window._categoricalCols = ['(No grouping)'];
+    window._psMutable = null;
+    window._icicleMutable = null;
+
+    // Get column metadata from PS data
+    mainPS.variable({
+      fulfilled(data) {
+        if (!data || !data.length || window._numericCols.length) return;
+        const keys = Object.keys(data[0]);
+
+        // For each column, collect the first 50 non-null values from the full dataset.
+        // This handles sparse columns (LEFT JOINs) that may have many nulls in the first rows.
+        // A column is numeric if >80% of those values parse as finite numbers and there are ≥2 distinct values.
+        // Excludes zero-padded code columns ("01", "02", ...) which are categorical codes.
+        const getNonNull = (k, limit = 50) => {
+          const out = [];
+          for (const row of data) {
+            const v = row[k];
+            if (v != null && v !== undefined && v !== '') { out.push(v); if (out.length >= limit) break; }
+          }
+          return out;
+        };
+        const _numericExclude = new Set(['CODIGO_ESTUDIANTE']);
+        window._numericCols = keys.filter(k => {
+          if (_numericExclude.has(k)) return false;
+          const nonNull = getNonNull(k);
+          if (nonNull.length < 2) return false;
+          // Exclude zero-padded categorical codes ("01", "02", ...)
+          if (nonNull.some(v => typeof v === 'string' && /^0\d/.test(v))) return false;
+          const vals = nonNull.map(v => +v).filter(v => !isNaN(v) && isFinite(v));
+          return vals.length / nonNull.length > 0.8 && new Set(vals).size >= 2;
+        });
+        const numericSet = new Set(window._numericCols);
+        // Categorical: not numeric, has between 2 and 60 distinct values
+        window._categoricalCols = ['(No grouping)', ...keys.filter(k => {
+          if (numericSet.has(k)) return false;
+          const unique = new Set(getNonNull(k, 200));
+          return unique.size >= 2 && unique.size <= 60;
+        })];
+        renderConfigPanel();
+        // Apply translated labels to Observable selectors on first data load
+        setTimeout(() => {
+          if (typeof window._redefineSelectorsWithFormat === 'function')
+            window._redefineSelectorsWithFormat();
+        }, 300);
+      }
+    }).define(["parallelsetDataPlain"], v => v);
+
+    // Get PS mutable configsData reference
+    mainPS.variable({
+      fulfilled(mut) { window._psMutable = mut; }
+    }).define(["mutable configsData"], v => v);
+
+    // Get icicle mutable configsData reference
+    mainIcicle.variable({
+      fulfilled(mut) { window._icicleMutable = mut; }
+    }).define(["mutable configsData"], v => v);
+
+    function pushConfigs() {
+      const configs = window._configsList.map(c => ({ ...c }));
+      if (window._psMutable) window._psMutable.value = configs;
+      if (window._icicleMutable) window._icicleMutable.value = configs;
+    }
+
+    function renderConfigPanel() {
+      const container = document.getElementById('configs-panel');
+      if (!container) return;
+      const configs = window._configsList;
+      const numCols = window._numericCols;
+      console.log('Numeric columns:', numCols);
+      const catCols = window._categoricalCols;
+
+      const _t = window.t || (k => k);
+      const _tc = window.tc || (c => c);
+      const formsHTML = configs.map((cfg, i) => `
+        <div class="config-form-item">
+          <div class="config-form-title">${_t('variable')} ${i + 1}</div>
+          <label>${_t('variable')}</label>
+          <select class="cfg-variable" data-idx="${i}">
+            <option value="">${_t('select_variable')}</option>
+            ${numCols.map(c => `<option value="${c}"${cfg.variable === c ? ' selected' : ''}>${_tc(c)}</option>`).join('')}
+          </select>
+          <label>${_t('type')}</label>
+          <div class="config-ntiles">
+            <label><input type="radio" name="ntiles-${i}" class="cfg-ntiles" data-idx="${i}" value="4"${cfg.ntiles == 4 ? ' checked' : ''}> ${_t('quartiles')}</label>
+            <label><input type="radio" name="ntiles-${i}" class="cfg-ntiles" data-idx="${i}" value="10"${cfg.ntiles == 10 ? ' checked' : ''}> ${_t('deciles')}</label>
+            <label><input type="radio" name="ntiles-${i}" class="cfg-ntiles" data-idx="${i}" value="cut"${cfg.ntiles === 'cut' ? ' checked' : ''}> ${_t('threshold')}</label>
+          </div>
+          ${cfg.ntiles === 'cut' ? `
+          <label>${_t('threshold')}</label>
+          <input type="text" inputmode="decimal" class="cfg-cutvalue" data-idx="${i}" placeholder="${_t('threshold_placeholder')}"
+            value="${cfg.cutValue != null ? cfg.cutValue : ''}"
+            style="width:100%;font-size:11px;padding:2px 4px;box-sizing:border-box;margin-bottom:5px;">` : `
+          <label>${_t('group_by')}</label>
+          <select class="cfg-groupvar" data-idx="${i}">
+            ${catCols.map(c => `<option value="${c}"${(cfg.groupVar || '(No grouping)') === c ? ' selected' : ''}>${c === '(No grouping)' ? _t('no_grouping') : _tc(c)}</option>`).join('')}
+          </select>`}
+        </div>`).join('');
+
+      container.innerHTML = `
+        <div class="configs-header">
+          <span>${_t('variables_to_partition')}</span>
+          <div class="configs-stepper">
+            <button onclick="removeConfig()">−</button>
+            <span class="count">${configs.length}</span>
+            <button onclick="addConfig()">+</button>
+          </div>
+        </div>
+        <div id="configs-list">${formsHTML}</div>`;
+
+      container.querySelectorAll('.cfg-variable').forEach(el => {
+        el.addEventListener('change', function() {
+          window._configsList[+this.dataset.idx].variable = this.value || null;
+          pushConfigs();
+        });
+      });
+      container.querySelectorAll('.cfg-ntiles').forEach(el => {
+        el.addEventListener('change', function() {
+          const idx = +this.dataset.idx;
+          window._configsList[idx].ntiles = this.value === 'cut' ? 'cut' : +this.value;
+          renderConfigPanel();
+          pushConfigs();
+        });
+      });
+      container.querySelectorAll('.cfg-cutvalue').forEach(el => {
+        el.addEventListener('input', function() {
+          const v = parseFloat(this.value.replace(',', '.'));
+          window._configsList[+this.dataset.idx].cutValue = isNaN(v) ? null : v;
+          pushConfigs();
+        });
+      });
+      container.querySelectorAll('.cfg-groupvar').forEach(el => {
+        el.addEventListener('change', function() {
+          window._configsList[+this.dataset.idx].groupVar = this.value;
+          pushConfigs();
+        });
+      });
+    }
+
+    function addConfig() {
+      window._configsList.push({ variable: null, ntiles: 4, groupVar: '(No grouping)' });
+      renderConfigPanel();
+      pushConfigs();
+      const list = document.getElementById('configs-list');
+      if (list) list.scrollTop = list.scrollHeight;
+    }
+    window.addConfig = addConfig;
+
+    function removeConfig() {
+      if (window._configsList.length > 1) {
+        window._configsList.pop();
+        renderConfigPanel();
+        pushConfigs();
+      }
+    }
+    window.removeConfig = removeConfig;
+
+    // Track current icicle color mode reactively
+    const _swatchLabelKeys = {
+      rank:            { low: 'swatch_rank_low',      high: 'swatch_rank_high' },
+      risk:            { low: 'swatch_risk_low',       high: 'swatch_risk_high' },
+      success:         { low: 'swatch_success_low',    high: 'swatch_success_high' },
+      hotspot:         { low: 'swatch_hotspot_low',    high: 'swatch_hotspot_high' },
+      outlier:         { low: 'swatch_outlier_low',    high: 'swatch_outlier_high' },
+      deviation:       { low: 'swatch_deviation_low',  high: 'swatch_deviation_high' },
+      deviationGlobal: { low: 'swatch_deviation_low',  high: 'swatch_deviation_high' },
+    };
+    window._deviationRange = {};
+    window.updateSwatchLabels = function updateSwatchLabels(mode) {
+      const lo = document.getElementById('swatch-label-low');
+      const hi = document.getElementById('swatch-label-high');
+      const lineMin = document.getElementById('swatch-actual-min');
+      const lineMax = document.getElementById('swatch-actual-max');
+      if (!lo || !hi) return;
+      const isDevGlobal = mode === 'deviationGlobal';
+      const isDevMode = mode === 'deviation' || isDevGlobal;
+      const entry = isDevMode ? window._deviationRange[mode] : null;
+      if (entry) {
+        const fmt = v => (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+        // Always show total (symmetric) scale range as labels
+        lo.textContent = fmt(entry.scale.min);
+        hi.textContent = fmt(entry.scale.max);
+        // Hide marker lines when not in shared scale mode
+        if (!isDevGlobal) {
+          if (lineMin) lineMin.style.display = 'none';
+          if (lineMax) lineMax.style.display = 'none';
+        }
+        // Show actual-range marker lines only for shared (global) scale
+        if (isDevGlobal && lineMin && lineMax) {
+          const { min: sMin, max: sMax } = entry.scale;
+          const span = sMax - sMin;
+          const pMin = ((entry.actual.min - sMin) / span * 100).toFixed(2);
+          const pMax = ((entry.actual.max - sMin) / span * 100).toFixed(2);
+          lineMin.style.left = pMin + '%';
+          lineMax.style.left = pMax + '%';
+          lineMin.style.display = '';
+          lineMax.style.display = '';
+          const minLabel = document.getElementById('swatch-actual-min-label');
+          const maxLabel = document.getElementById('swatch-actual-max-label');
+          if (minLabel) minLabel.textContent = fmt(entry.actual.min);
+          if (maxLabel) maxLabel.textContent = fmt(entry.actual.max);
+        }
+      } else {
+        const keys = _swatchLabelKeys[mode] || { low: '', high: '' };
+        lo.textContent = window.t ? window.t(keys.low, '') : keys.low;
+        hi.textContent = window.t ? window.t(keys.high, '') : keys.high;
+        if (lineMin) lineMin.style.display = 'none';
+        if (lineMax) lineMax.style.display = 'none';
+      }
+    };
+
+    window._currentColorMode = 'rank';
+    mainIcicle.variable({
+      fulfilled(v) {
+        if (v !== window._currentColorMode && window._currentColorMode) {
+          if (typeof logEvent === 'function') logEvent('color_mode_change', { from: window._currentColorMode, to: v });
+        }
+        window._currentColorMode = v;
+        updateSwatchLabels(v);
+        if (typeof _syncURLDebounced === 'function') _syncURLDebounced();
+      }
+    }).define(["selectedColorMode"], v => v);
+    updateSwatchLabels('rank');
+
+    // Observe colorModesData to extract deviation scale range for swatch corner labels
+    mainIcicle.variable({
+      fulfilled(colorModesData) {
+        const extract = (modeData) => {
+          if (!modeData?.deviationScores) return null;
+          const scores = [...modeData.deviationScores.values()];
+          if (!scores.length) return null;
+          const maxAbs = Math.max(...scores.map(Math.abs));
+          return {
+            scale:  { min: -maxAbs, max: maxAbs },
+            actual: { min: Math.min(...scores), max: Math.max(...scores) }
+          };
+        };
+        const devEntry = extract(colorModesData?.modes?.deviation);
+        if (devEntry) {
+          // Per-depth scale domains for swatch corner labels
+          const devScales = colorModesData.modes.deviation.scales;
+          const devByDepth = {};
+          Object.entries(devScales).forEach(([depth, sc]) => {
+            const [min, max] = sc.scale.domain();
+            devByDepth[+depth] = { min, max };
+          });
+          devEntry.byDepth = devByDepth;
+          // Actual score range per depth (for black bar positioning within the per-depth scale)
+          const devActualByDepth = {};
+          colorModesData.modes.deviation.deviationScores.forEach((score, node) => {
+            const dep = node.depth;
+            if (!devActualByDepth[dep]) devActualByDepth[dep] = { min: Infinity, max: -Infinity };
+            if (score < devActualByDepth[dep].min) devActualByDepth[dep].min = score;
+            if (score > devActualByDepth[dep].max) devActualByDepth[dep].max = score;
+          });
+          devEntry.actualByDepth = devActualByDepth;
+        }
+        window._deviationRange.deviation = devEntry;
+        const dgEntry = extract(colorModesData?.modes?.deviationGlobal);
+        if (dgEntry) {
+          // Also compute per-depth actual ranges for hover highlight
+          const byDepth = {};
+          colorModesData.modes.deviationGlobal.deviationScores.forEach((score, node) => {
+            const dep = node.depth;
+            if (!byDepth[dep]) byDepth[dep] = { min: Infinity, max: -Infinity };
+            if (score < byDepth[dep].min) byDepth[dep].min = score;
+            if (score > byDepth[dep].max) byDepth[dep].max = score;
+          });
+          dgEntry.byDepth = byDepth;
+        }
+        window._deviationRange.deviationGlobal = dgEntry;
+        const cur = window._currentColorMode;
+        if (cur === 'deviation' || cur === 'deviationGlobal') updateSwatchLabels(cur);
+      }
+    }).define(["colorModesData"], v => v);
+
+    // Hover on icicle nodes → update swatch to show that level's range
+    document.getElementById('icicle-chart-container').addEventListener('mousemove', (e) => {
+      const mode = window._currentColorMode;
+      const node = e.target.__data__;
+      if (!node || node.depth == null) return;
+      const fmt = v => (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+
+      // Show hovered variable name only for deviation modes
+      const hovVarEl = document.getElementById('swatch-hovered-var');
+      if (hovVarEl) {
+        if ((mode === 'deviation' || mode === 'deviationGlobal') && node.depth > 0) {
+          const levelOrder = window._currentLevelOrder || [];
+          const varName = levelOrder[node.depth - 1] || '';
+          const displayName = (window.tv ? window.tv(varName) : null) || varName;
+          hovVarEl.textContent = displayName;
+          hovVarEl.style.display = '';
+        } else {
+          hovVarEl.style.display = 'none';
+        }
+      }
+
+      if (mode === 'deviationGlobal') {
+        const entry = window._deviationRange.deviationGlobal;
+        if (!entry?.byDepth) return;
+        const depthRange = entry.byDepth[node.depth];
+        if (!depthRange) return;
+        const lineMin = document.getElementById('swatch-actual-min');
+        const lineMax = document.getElementById('swatch-actual-max');
+        const minLabel = document.getElementById('swatch-actual-min-label');
+        const maxLabel = document.getElementById('swatch-actual-max-label');
+        if (!lineMin || !lineMax) return;
+        const { min: sMin, max: sMax } = entry.scale;
+        const span = sMax - sMin;
+        const toPos = v => span === 0 ? 50 : ((v - sMin) / span * 100);
+        lineMin.style.left = toPos(depthRange.min).toFixed(2) + '%';
+        lineMax.style.left = toPos(depthRange.max).toFixed(2) + '%';
+        lineMin.style.display = '';
+        lineMax.style.display = '';
+        if (minLabel) minLabel.textContent = fmt(depthRange.min);
+        if (maxLabel) maxLabel.textContent = fmt(depthRange.max);
+
+      } else if (mode === 'deviation') {
+        const entry = window._deviationRange.deviation;
+        if (!entry?.byDepth) return;
+        const scaleDomain = entry.byDepth[node.depth];
+        const actualRange = entry.actualByDepth?.[node.depth];
+        if (!scaleDomain) return;
+        const lo = document.getElementById('swatch-label-low');
+        const hi = document.getElementById('swatch-label-high');
+        if (lo) lo.textContent = fmt(scaleDomain.min);
+        if (hi) hi.textContent = fmt(scaleDomain.max);
+        if (actualRange) {
+          const lineMin = document.getElementById('swatch-actual-min');
+          const lineMax = document.getElementById('swatch-actual-max');
+          const minLabel = document.getElementById('swatch-actual-min-label');
+          const maxLabel = document.getElementById('swatch-actual-max-label');
+          if (lineMin && lineMax) {
+            const span = scaleDomain.max - scaleDomain.min;
+            const toPos = v => span === 0 ? 50 : ((v - scaleDomain.min) / span * 100);
+            lineMin.style.left = toPos(actualRange.min).toFixed(2) + '%';
+            lineMax.style.left = toPos(actualRange.max).toFixed(2) + '%';
+            lineMin.style.display = '';
+            lineMax.style.display = '';
+            if (minLabel) minLabel.textContent = fmt(actualRange.min);
+            if (maxLabel) maxLabel.textContent = fmt(actualRange.max);
+          }
+        }
+      }
+    });
+    document.getElementById('icicle-chart-container').addEventListener('mouseleave', () => {
+      const mode = window._currentColorMode;
+      if (mode === 'deviation' || mode === 'deviationGlobal') updateSwatchLabels(mode);
+      const hovVarEl = document.getElementById('swatch-hovered-var');
+      if (hovVarEl) { hovVarEl.textContent = ''; hovVarEl.style.display = 'none'; }
+    });
+
+    // (d) Track icicle hierarchy attribute changes
+    window._currentLevelOrder = null;
+    mainIcicle.variable({
+      fulfilled(v) {
+        const attrs = Array.isArray(v) ? [...v] : [v];
+        const prev = window._currentLevelOrder;
+        if (prev && JSON.stringify(attrs) !== JSON.stringify(prev)) {
+          if (typeof logEvent === 'function') logEvent('icicle_attr_change', { attributes: attrs });
+        }
+        window._currentLevelOrder = attrs;
+      }
+    }).define(["levelOrder"], v => v);
+
+
+    // Track navio filter activity for the filter overview
+    window._navioActive = false;
+    window._navioRefCount = null;
+    window._navioFilteredCount = null;
+    window._filteredData = [];
+    window._totalData = [];
+    mainPS.variable({
+      fulfilled(v) {
+        const count = Array.isArray(v) ? v.length : 0;
+        if (window._navioRefCount === null) {
+          window._navioRefCount = count;
+        }
+        window._navioFilteredCount = count;
+        window._filteredData = Array.isArray(v) ? v : [];
+        // Always compare against _totalData (parallelsetDataPlain) — avoids stale ref after filter resets
+        window._navioActive = count < (window._totalData || []).length;
+        if (typeof updateFilterOverview === 'function') updateFilterOverview();
+        if (typeof updateFilterStats === 'function') updateFilterStats();
+        if (window._navioActive && typeof window._onNavioChange === 'function') window._onNavioChange(count);
+        // Re-translate navio axis titles after every re-render (navio creates fresh SVG each time)
+        if (typeof window._translateChartLabels === 'function') {
+          clearTimeout(window._navioTranslateTimer);
+          window._navioTranslateTimer = setTimeout(window._translateChartLabels, 400);
+        }
+      }
+    }).define(["parallelsetDataFiltered"], v => v);
+
+    // Track total (unfiltered) data for stats denominator
+    mainPS.variable({
+      fulfilled(v) {
+        if (Array.isArray(v) && v.length) window._totalData = v;
+        if (typeof updateFilterStats === 'function') updateFilterStats();
+      }
+    }).define(["parallelsetDataPlain"], v => v);
+
+    // Capture filteredBase (post-range/extra-filter, pre-navio) for navio filter inference
+    mainPS.variable({
+      fulfilled(v) { if (Array.isArray(v)) window._filteredBase = v; }
+    }).define(["filteredBase"], v => v);
+
+    // Update loading label when filtered data arrives
+    mainPS.variable({
+      fulfilled(v) {
+        if (typeof setLoadingLabel === 'function') setLoadingLabel(window.t ? window.t('rendering') : 'Rendering chart…');
+      }
+    }).define(["parallelsetDataFiltered"], v => v);
+
+    // Hide loading overlay only after BOTH parallelsetDataPlain and icicle have finished
+    let _psReady = false;
+    let _icicleReady = false;
+    let _lastPsCount = 0;
+    let _hideLoadingTimer = null;
+
+    function _tryHideOverlay() {
+      if (_psReady && _icicleReady) {
+        clearTimeout(_hideLoadingTimer);
+        _hideLoadingTimer = setTimeout(() => {
+          if (typeof hideLoadingOverlay === 'function') hideLoadingOverlay();
+        }, 600);
+      }
+    }
+
+    mainPS.variable({
+      fulfilled(v) {
+        const count = Array.isArray(v) ? v.length : 0;
+        _lastPsCount = count;
+        if (typeof setLoadingLabel === 'function')
+          setLoadingLabel(`${window.t ? window.t('rendering') : 'Rendering chart…'} (${count.toLocaleString()})`);
+        // Reset ready flags so any new streaming batch re-requires icicle to re-render
+        _psReady = true;
+        _tryHideOverlay();
+      }
+    }).define(["parallelsetDataPlain"], v => v);
+
+    mainIcicle.variable({
+      fulfilled() {
+        _icicleReady = true;
+        if (typeof setLoadingLabel === 'function' && _lastPsCount > 0)
+          setLoadingLabel(`${window.t ? window.t('rendering') : 'Rendering chart…'} (${_lastPsCount.toLocaleString()})`);
+        _tryHideOverlay();
+      }
+    }).define(["icicle"], v => v);
+
+    // Expose runtimes so the regular script can redefine cells
+    window._mainPS = mainPS;
+    window._mainIcicle = mainIcicle;
+    window.renderConfigPanel = renderConfigPanel;
+    window.pushConfigs = pushConfigs;
+  </script>
+
+  <script>
+    // ── Loading overlay helpers ──
+    let _loadingHidden = false;
+    function showLoadingOverlay(label) {
+      _loadingHidden = false;
+      const el = document.getElementById('loading-overlay');
+      const lbl = document.getElementById('loading-label');
+      if (lbl) lbl.textContent = label || 'Loading…';
+      if (el) { el.classList.remove('hiding'); el.classList.add('visible'); }
+      // Safety: force-hide after 60s in case something stalls
+      setTimeout(() => hideLoadingOverlay(), 60000);
+    }
+    function setLoadingLabel(label) {
+      if (_loadingHidden) return;
+      const lbl = document.getElementById('loading-label');
+      if (lbl) lbl.textContent = label;
+    }
+    function hideLoadingOverlay() {
+      if (_loadingHidden) return;
+      _loadingHidden = true;
+      const el = document.getElementById('loading-overlay');
+      if (!el) return;
+      el.classList.add('hiding');
+      setTimeout(() => { el.classList.remove('visible', 'hiding'); }, 420);
+    }
+
+    // ── Filter mode toggle (Simple / Advanced) ──
+    document.querySelectorAll(".filter-toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-toggle-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".filter-content").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("filter-" + btn.dataset.filter).classList.add("active");
+      });
+    });
+
+    // ── Live filter overview — update on any filter input/change ──
+    document.querySelector('.filter-panel').addEventListener('input', () => {
+      if (typeof updateFilterOverview === 'function') updateFilterOverview();
+    });
+    document.querySelector('.filter-panel').addEventListener('change', () => {
+      if (typeof updateFilterOverview === 'function') updateFilterOverview();
+    });
+
+    // ── Tab switching ──
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".chart-bottom").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + tab).classList.add("active");
+
+        // Move the single attribute-select element into the active tab's controls
+        const attrSelect = document.getElementById("attribute-select");
+        const targetControls = tab === "parallel-sets"
+          ? document.getElementById("ps-controls")
+          : document.getElementById("icicle-controls");
+        targetControls.appendChild(attrSelect);
+      });
+    });
+
+    // ── Open dashboard ──
+
+    function restoreSnapshotsFromBackend(snapshots, finalState) {
+      // SVGs are already stored — add all cards instantly, no re-render needed
+      for (const snap of [...snapshots].reverse()) {
+        savedViews.unshift(snap);
+      }
+      renderSavedViews();
+      setTimeout(() => restoreFilterState(finalState), 500);
+    }
+
+    function openDashboard() {
+      {
+        document.getElementById("protected-content").style.display = "block";
+        showLoadingOverlay(window.t ? window.t('loading_data') : 'Loading data…');
+        checkBackendAvailable().then(ok => { if (ok) _logPageLoad(); });
+
+        // Try ?s=<id> (backend session) first, fall back to URL hash
+        const sessionId = new URLSearchParams(window.location.search).get('s');
+        if (sessionId) {
+          checkBackendAvailable().then(ok => {
+            if (ok) {
+              fetch(BACKEND_URL + '/api/sessions/' + sessionId)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                  if (!data) return;
+                  setTimeout(() => {
+                    if (data._snapshots?.length) {
+                      restoreSnapshotsFromBackend(data._snapshots, data);
+                    } else {
+                      restoreFilterState(data);
+                    }
+                  }, 3000);
+                })
+                .catch(e => console.warn('Session load failed', e));
+            }
+          });
+          return; // don't also try URL hash
+        }
+
+        const urlState = decodeStateFromURL();
+        if (urlState) {
+          setTimeout(() => {
+            if (urlState._snapshots?.length) {
+              restoreSnapshotsFromURL(urlState._snapshots, urlState);
+            } else {
+              restoreFilterState(urlState);
+            }
+          }, 3000);
+        }
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", openDashboard);
+
+    // ── URL state persistence ──
+
+    function encodeStateToURL(state) {
+      try {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+        history.replaceState(null, '', '#' + encoded);
+      } catch(e) { console.warn('Could not encode state to URL', e); }
+    }
+
+    function decodeStateFromURL() {
+      try {
+        const hash = window.location.hash.slice(1);
+        if (!hash) return null;
+        return JSON.parse(decodeURIComponent(escape(atob(hash))));
+      } catch { return null; }
+    }
+
+    async function restoreSnapshotsFromURL(snapshots, finalState) {
+      // 1. Show all cards immediately (oldest→newest order via reverse+unshift)
+      //    so every card appears at once, before SVG previews are ready.
+      for (const snap of [...snapshots].reverse()) {
+        savedViews.unshift({
+          ...snap,
+          svgHTML: '<p style="color:#aaa;padding:8px;font-size:11px">Regenerating preview…</p>'
+        });
+      }
+      renderSavedViews();
+
+      // 2. Re-render each card's SVG preview sequentially.
+      for (const snap of [...snapshots].reverse()) {
+        try {
+          const tabBtn = document.querySelector(`.tab-btn[data-tab="${snap.activeTab}"]`);
+          if (tabBtn) tabBtn.click();
+          restoreFilterState(snap.state);
+        } catch(e) { console.warn('Restore failed for', snap.label, e); }
+
+        await new Promise(resolve => setTimeout(resolve, 2500));
+
+        // Re-apply color mode after chart renders using the mutable directly (avoids redefine breaking reactivity)
+        if (snap.activeTab === 'icicle' && snap.state && snap.state.colorMode) {
+          if (window._colorModeMutable) window._colorModeMutable.value = snap.state.colorMode;
+          const icicleSelect = document.querySelector('#icicle-chart-container select');
+          if (icicleSelect) icicleSelect.value = snap.state.colorMode;
+        }
+
+        try {
+          const svg = getChartSvg(snap.activeTab);
+          if (svg) {
+            const clone = svg.cloneNode(true);
+            if (!clone.getAttribute('viewBox')) {
+              const w = svg.getAttribute('width') || svg.getBoundingClientRect().width;
+              const h = svg.getAttribute('height') || svg.getBoundingClientRect().height;
+              if (w && h) clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
+            }
+            clone.removeAttribute('width');
+        clone.removeAttribute('height');
+            const idx = savedViews.findIndex(v => v.id === snap.id);
+            if (idx !== -1) { savedViews[idx].svgHTML = clone.outerHTML; renderSavedViews(); }
+          }
+        } catch(e) { console.warn('SVG capture failed for', snap.label, e); }
+      }
+
+      // 3. Restore the current (active) filter state last.
+      restoreFilterState(finalState);
+    }
+
+    // ── Backend integration ──
+    // The backend runs on port 3001 of the machine serving the page
+    const BACKEND_URL = `http://${window.location.hostname}:3001`;
+    let _backendAvailable = null;
+
+    async function checkBackendAvailable() {
+      if (_backendAvailable !== null) return _backendAvailable;
+      try {
+        const r = await fetch(BACKEND_URL + '/health', { signal: AbortSignal.timeout(2000) });
+        _backendAvailable = r.ok;
+      } catch { _backendAvailable = false; }
+      return _backendAvailable;
+    }
+
+    async function copyStateLink() {
+      const btn = document.getElementById('copy-link-btn');
+      const orig = btn.textContent;
+      btn.textContent = 'Saving…';
+      btn.disabled = true;
+
+      const state = captureFilterState();
+      // Include full svgHTML when sending to backend (no size limit concern)
+      if (savedViews.length) {
+        state._snapshots = savedViews.map(
+          ({ id, label, timestamp, activeTab, state: s, summary, svgHTML, insight }) =>
+            ({ id, label, timestamp, activeTab, state: s, summary, svgHTML, insight })
+        );
+      }
+
+      const backendOk = await checkBackendAvailable();
+      let url = null;
+
+      if (backendOk) {
+        try {
+          const r = await fetch(BACKEND_URL + '/api/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state)
+          });
+          const { id } = await r.json();
+          url = window.location.origin + window.location.pathname + '?s=' + id;
+          history.replaceState(null, '', url);
+        } catch(e) {
+          console.warn('Backend save failed, falling back to URL hash', e);
+        }
+      }
+
+      if (!url) {
+        // Fallback: base64 hash without SVG previews (keep URL manageable)
+        state._snapshots = (state._snapshots || []).map(
+          ({ id, label, timestamp, activeTab, state: s, summary, insight }) =>
+            ({ id, label, timestamp, activeTab, state: s, summary, insight })
+        );
+        encodeStateToURL(state);
+        url = window.location.href;
+      }
+
+      btn.disabled = false;
+      const savedLabel = backendOk ? 'Saved & Copied!' : 'Copied!';
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          btn.textContent = savedLabel;
+          setTimeout(() => btn.textContent = orig, 2000);
+        }).catch(() => {
+          btn.textContent = backendOk ? 'Saved!' : orig;
+          setTimeout(() => btn.textContent = orig, 2000);
+          prompt('Copy this link:', url);
+        });
+      } else {
+        // Non-secure context (e.g. network IP) — clipboard API unavailable
+        btn.textContent = backendOk ? 'Saved!' : orig;
+        setTimeout(() => btn.textContent = orig, 2000);
+        prompt('Copy this link:', url);
+      }
+    }
+    window.copyStateLink = copyStateLink;
+
+    // ── Interaction logger ──
+    // Fire-and-forget: never blocks the UI, silently skips if backend is down.
+    let _logSessionId = new URLSearchParams(window.location.search).get('s');
+    function logEvent(event, details = {}) {
+      if (!_backendAvailable) return;   // skip if backend confirmed unreachable
+      fetch(BACKEND_URL + '/api/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event, details, sessionId: _logSessionId }),
+        keepalive: true,
+      }).catch(() => {});   // intentionally silent
+    }
+
+    // Debounce helper used for high-frequency events (sliders, navio)
+    function _debounce(fn, ms) {
+      let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+    }
+
+    // ── Live URL sync ──
+    // Continuously encodes current filter+chart state into the URL hash so that
+    // copying the address bar always gives a shareable permalink of the current view,
+    // even without clicking Save.
+    const _syncURLDebounced = _debounce(() => {
+      // Don't overwrite a ?s= session URL — use hash alongside it
+      try {
+        const s = captureFilterState();
+        const snap = {
+          periodo:           s.periodo,
+          estratoRange:      s.estratoRange,
+          ciudad:            s.ciudad,
+          facultad:          s.facultad,
+          admision:          s.admision,
+          estatus:           s.estatus,
+          configs:           s.configs,
+          activeTab:         s.activeTab,
+          colorMode:         s.colorMode,
+          attributesSelected: s.attributesSelected,
+        };
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(snap))));
+        const base = window.location.origin + window.location.pathname +
+                     (window.location.search || '');
+        history.replaceState(null, '', base + '#' + encoded);
+      } catch(e) {}
+    }, 1000);
+    window._syncURL = _syncURLDebounced;
+
+    // ── Hooks ── (added after all existing listeners are set up)
+    // 1. Page load (called inside openDashboard)
+    function _logPageLoad() {
+      logEvent('page_load', { url: window.location.href });
+    }
+
+    // 2. Tab switches
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => { logEvent('tab_switch', { to: btn.dataset.tab }); _syncURLDebounced(); });
+    });
+
+    // 3. Filter toggle (Simple / Advanced)
+    document.querySelectorAll('.filter-toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => logEvent('filter_mode_switch', { to: btn.dataset.filter }));
+    });
+
+    // 4. Filter changes — debounced 800 ms so sliders don't spam
+    const _logFilterChange = _debounce(() => {
+      const s = captureFilterState();
+      logEvent('filter_change', {
+        periodo:      s.periodo,
+        estratoRange: s.estratoRange,
+        facultad:     s.facultad,
+        ciudad:       s.ciudad,
+        admision:     s.admision,
+        estatus:      s.estatus,
+      });
+    }, 800);
+    document.querySelector('.filter-panel').addEventListener('input',  () => { _logFilterChange(); _syncURLDebounced(); });
+    document.querySelector('.filter-panel').addEventListener('change', () => { _logFilterChange(); _syncURLDebounced(); });
+
+    // 5. Reset filters
+    const _origResetFilters = window.resetFilters;
+    window.resetFilters = function() {
+      _origResetFilters && _origResetFilters();
+      logEvent('reset_filters');
+    };
+
+    // 6. Save view
+    document.getElementById('save-view-btn').addEventListener('click', () => {
+      const tab = document.querySelector('.tab-btn.active')?.dataset.tab;
+      logEvent('save_view', { tab, savedCount: savedViews.length + 1 });
+    });
+
+    // 7. Navio brush — debounced 1200 ms
+    const _logNavio = _debounce((count) => {
+      logEvent('navio_brush', { filteredCount: count });
+    }, 1200);
+    // hooked via the existing navio watcher in the module script:
+    window._onNavioChange = (count) => _logNavio(count);
+
+    // (a) Panel focus — which chart has the user's attention
+    ['#chart-container', '#icicle-chart-container'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.addEventListener('mouseenter', () => {
+        logEvent('panel_focus', { panel: sel.includes('icicle') ? 'icicle' : 'parallel-sets' });
+      }, { passive: true });
+    });
+
+    // (b) Icicle node click — path + depth (callback set by icicle module)
+    window._onIcicleNodeClick = (data) => logEvent('icicle_node_click', data);
+
+    // (b) ParSets flow (ribbon) click
+    window._onParsetsFlowClick = (data) => logEvent('parsets_flow_click', data);
+
+    // (b) ParSets category bar click
+    window._onParsetsCategoryClick = (data) => logEvent('parsets_category_click', data);
+
+    // (d) ParSets axis (dimension) drag reorder
+    window._onParsetsDimensionReorder = (order) => logEvent('parsets_axis_reorder', { order });
+
+    // (d) ParSets category drag reorder within a dimension
+    window._onParsetsCategoryReorder = (dimension, categoryOrder) =>
+      logEvent('parsets_category_reorder', { dimension, categoryOrder });
+
+    // ── Save / Compare views ──
+
+    let savedViews = [];
+    let defaultState = null;
+
+    // Capture defaults once the Observable runtime has rendered the filter inputs
+    setTimeout(() => { defaultState = captureFilterState(); updateFilterOverview(); updateFilterStats(); }, 3000);
+
+    function resetFilters() {
+      if (defaultState) {
+        // Restore sliders/selectors to defaults but keep partition variables unchanged
+        restoreFilterState({ ...defaultState, attributesSelected: null });
+        updateFilterOverview();
+      }
+      // Clear ALL extra-filters (including those on hidden/non-displayed variables)
+      window._extraFilters = {};
+      window._autoManagedFilters = {};
+      // Reset extra-filter selector DOM elements to all-selected
+      document.querySelectorAll('#extra-filters-container [data-extra-col]').forEach(wrapper => {
+        const sel = wrapper.querySelector('select');
+        const todoCb = wrapper.querySelector('input[type=checkbox]');
+        if (sel) Array.from(sel.options).forEach(o => { o.selected = true; });
+        if (todoCb) todoCb.checked = true;
+      });
+      // Notify Observable so filteredBase re-evaluates with the cleared filters
+      if (typeof window._notifyExtraFilters === 'function') window._notifyExtraFilters(Date.now());
+      // Rebuild visible extra-filter selectors fresh (no selections)
+      if (typeof _redefineSelectorsWithFormat === 'function') _redefineSelectorsWithFormat();
+      // Reset navio: restore default variables and force a complete re-render
+      if (window._mainPS) {
+        window._navioRefCount = null; // reset baseline so next render re-establishes it
+        // Reset selected navio columns back to defaultDimensions
+        window._mainPS.redefine(
+          "viewof navioVariables",
+          ["Inputs", "dimensions", "defaultDimensions"],
+          (Inputs, dimensions, defaultDimensions) => Inputs.select(dimensions, {
+            multiple: true,
+            value: defaultDimensions,
+            label: window.t ? window.t('navio_label') : 'Navio View (CTRL+Click)',
+            format: d => window.tc ? window.tc(d) : d
+          })
+        );
+        // Force re-render of the navio widget (clears any brush filter)
+        window._mainPS.redefine(
+          "viewof parallelsetDataFiltered",
+          ["navio", "filteredBase", "navioVariables"],
+          (navio, filteredBase, navioVariables) => navio(filteredBase, {
+            attribs: navioVariables,
+            height: 300,
+            y0: 120
+          })
+        );
+      }
+    }
+    window.resetFilters = resetFilters;
+
+    function inferNavioFilter() {
+      const base = window._filteredBase;
+      const filtered = window._filteredData;
+      if (!base || !filtered || !filtered.length || filtered.length >= base.length) return null;
+
+      const tc = window.tc || (c => c);
+      const tv = window.tv || (v => v);
+      const navioVars = window._navioVariables || [];
+
+      // For each navio variable, check if filtered data has fewer unique values than base
+      const criteria = [];
+      for (const col of navioVars) {
+        const baseVals = new Set(base.map(d => String(d[col])));
+        const filtVals = new Set(filtered.map(d => String(d[col])));
+        if (filtVals.size < baseVals.size) {
+          const vals = Array.from(filtVals).filter(v => v !== 'undefined' && v !== 'null');
+          if (vals.length && vals.length <= 5)
+            criteria.push(`${tc(col)}: ${vals.map(v => tv(v)).join(', ')}`);
+          else if (vals.length)
+            criteria.push(`${tc(col)}: ${vals.length} selected`);
+        }
+      }
+
+      return criteria.length ? `Navio – ${criteria.join(' · ')}` : null;
+    }
+
+    function updateFilterOverview() {
+      const pillsEl = document.getElementById('filter-pills');
+      const resetBtn = document.getElementById('reset-filters-btn');
+      if (!pillsEl || !defaultState) return;
+
+      const state = captureFilterState();
+      const d = defaultState;
+      const parts = [];
+
+      const intervalChanged = (a, b) => !b || !a || a[0] !== b[0] || a[1] !== b[1];
+      const arrChanged = (a, b) => JSON.stringify([...(a||[])].sort()) !== JSON.stringify([...(b||[])].sort());
+      const short = (arr) => arr.length <= 5 ? arr.join(', ') : `${arr.length} selected`;
+
+      const _t = window.t || (k => k);
+      const _tv = window.tv || (v => v);
+      const _tc = window.tc || (c => c);
+      if (state.periodo && intervalChanged(state.periodo, d?.periodo))
+        parts.push(`${_t('period')}: ${state.periodo[0]}–${state.periodo[1]}`);
+      if (state.estratoRange && intervalChanged(state.estratoRange, d?.estratoRange))
+        parts.push(`${_t('stratum')}: ${state.estratoRange[0]}–${state.estratoRange[1]}`);
+
+      // Extra filters (dynamic column selectors — the main filter mechanism)
+      const extra = window._extraFilters || {};
+      for (const col in extra) {
+        const allowed = extra[col];
+        if (allowed.size > 0) {
+          const vals = Array.from(allowed).map(v => _tv(v));
+          parts.push(`${_tc(col)}: ${vals.length <= 5 ? vals.join(', ') : vals.length + ' selected'}`);
+        }
+      }
+
+      const navDims = window._navioVariables;
+      const navDef  = window._defaultNavioVariables;
+      if (navDims && navDef && arrChanged(navDims, navDef)) {
+        const tc = window.tc || (c => c);
+        parts.push({ label: `Navio: ${navDims.map(tc).join(', ')}`, cls: 'navio' });
+      }
+      if (window._navioActive) {
+        const inferredLabel = inferNavioFilter();
+        if (inferredLabel) parts.push({ label: inferredLabel, cls: 'navio' });
+      }
+      if (state.attributesSelected?.length && JSON.stringify(state.attributesSelected) !== JSON.stringify(d?.attributesSelected))
+        parts.push(`${_t('attrs')}: ${state.attributesSelected.map(v => window.tc ? window.tc(v) : v).join(', ')}`);
+
+      const hasChanges = parts.length > 0;
+      pillsEl.innerHTML = hasChanges
+        ? parts.map(p => typeof p === 'string'
+            ? `<span class="filter-pill">${p}</span>`
+            : `<span class="filter-pill ${p.cls}">${p.label}</span>`
+          ).join('')
+        : `<span class="filter-pill-empty">${window.t ? window.t('none') : 'None'}</span>`;
+
+      if (resetBtn) resetBtn.disabled = !hasChanges;
+    }
+
+    function updateFilterStats() {
+      const el = document.getElementById('filter-stats');
+      if (!el) return;
+
+      const total = (window._totalData || []).length || window._navioRefCount || 0;
+      const filteredData = window._filteredData || [];
+      const filtered = filteredData.length || window._navioFilteredCount || 0;
+
+      if (!total) {
+        el.innerHTML = '<span style="color:#aaa;font-size:11px">Loading…</span>';
+        return;
+      }
+
+      const pct = Math.round(filtered / total * 100);
+
+      // ESTATUS breakdown
+      const statusColors = { 'GRADUADO': '#4caf50', 'DESERTOR': '#e53935', 'ACTIVO': '#1a73e8' };
+      const counts = {};
+      filteredData.forEach(d => {
+        const s = d.ESTATUS_ESTUDIANTE || d.STUDENT_STATUS || d.ESTATUS || d.estatus || '';
+        if (s) counts[s] = (counts[s] || 0) + 1;
+      });
+
+      const statusHTML = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, cnt]) => {
+          const p = filtered > 0 ? Math.round(cnt / filtered * 100) : 0;
+          const color = statusColors[name] || '#999';
+          const displayName = window.tv ? window.tv(name) : name;
+          return `<span class="stats-status-item">
+            <span class="stats-status-dot" style="background:${color}"></span>${displayName}: ${p}%
+          </span>`;
+        }).join('');
+
+      el.innerHTML = `
+        <div class="stats-row">
+          <span class="stats-count">${filtered.toLocaleString()}</span>
+          <span class="stats-pct">/ ${total.toLocaleString()} &nbsp;${pct}%</span>
+          <div class="stats-bar-wrap">
+            <div class="stats-bar-fill" style="width:${pct}%; background:#3A96F8;"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function captureFilterState() {
+      const readInterval = (id) => {
+        const inputs = document.querySelectorAll(`#${id} input[type=range]`);
+        return inputs.length >= 2 ? [+inputs[0].value, +inputs[1].value] : null;
+      };
+      const readMulti = (id) => {
+        const sel = document.querySelector(`#${id} select`);
+        return sel ? Array.from(sel.selectedOptions).map(o => o.value) : [];
+      };
+      const readRadio = (id) => {
+        const checked = document.querySelector(`#${id} input[type=radio]:checked`);
+        return checked ? (isNaN(checked.value) ? checked.value : +checked.value) : null;
+      };
+      return {
+        periodo: readInterval('filter-periodo'),
+        estratoRange: readInterval('filter-estrato'),
+        ciudad: readMulti('filter-ciudad'),
+        facultad: readMulti('filter-facultad'),
+        admision: readMulti('filter-admision'),
+        estatus: readMulti('filter-estatus'),
+        configs: (window._configsList || []).map(c => ({ ...c })),
+        attributesSelected: (() => {
+          const container = document.querySelector('#attribute-select');
+          if (!container) return null;
+          for (const el of container.querySelectorAll('*')) {
+            if (Array.isArray(el.value)) return [...el.value];
+          }
+          return null;
+        })(),
+        activeTab: document.querySelector('.tab-btn.active')?.dataset.tab || 'parallel-sets',
+        colorMode: window._currentColorMode || null,
+      };
+    }
+
+    function buildFilterSummary(s) {
+      const d = defaultState;
+      const parts = [];
+      const _t = window.t || (k => k);
+
+      const intervalChanged = (a, b) => !b || !a || a[0] !== b[0] || a[1] !== b[1];
+      const arrChanged = (a, b) => JSON.stringify([...(a||[])].sort()) !== JSON.stringify([...(b||[])].sort());
+      const short = (arr) => arr.length <= 5 ? arr.join(', ') : `${arr.length} selected`;
+
+      if (s.periodo && intervalChanged(s.periodo, d?.periodo))
+        parts.push(`${_t('period')}: ${s.periodo[0]}–${s.periodo[1]}`);
+      if (s.estratoRange && intervalChanged(s.estratoRange, d?.estratoRange))
+        parts.push(`${_t('stratum')}: ${s.estratoRange[0]}–${s.estratoRange[1]}`);
+      if (s.configs) {
+        s.configs.forEach((c, i) => {
+          if (c.variable && c.variable !== d?.configs?.[i]?.variable)
+            parts.push(`Q${i + 1}: ${c.variable}`);
+        });
+      }
+      const _tv = window.tv || (v => v);
+      const _tc = window.tc || (c => c);
+      const extra = window._extraFilters || {};
+      for (const col in extra) {
+        const allowed = extra[col];
+        if (allowed.size > 0) {
+          const vals = Array.from(allowed).map(v => _tv(v));
+          parts.push(`${_tc(col)}: ${vals.length <= 5 ? vals.join(', ') : vals.length + ' selected'}`);
+        }
+      }
+      if (s.attributesSelected?.length && JSON.stringify(s.attributesSelected) !== JSON.stringify(d?.attributesSelected))
+        parts.push(`${_t('attrs')}: ${s.attributesSelected.map(v => window.tc ? window.tc(v) : v).join(', ')}`);
+
+      return parts.join(' · ') || _t('default_filters');
+    }
+
+    function restoreFilterState(s) {
+      const restoreInterval = (id, vals) => {
+        if (!vals) return;
+        const inputs = document.querySelectorAll(`#${id} input[type=range]`);
+        if (inputs.length >= 2) {
+          inputs[0].value = vals[0]; inputs[1].value = vals[1];
+          inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+          inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+      const restoreMulti = (id, vals) => {
+        const sel = document.querySelector(`#${id} select`);
+        if (!sel) return;
+        // Empty vals means "all selected" (default) — select everything
+        const toSelect = (!vals || vals.length === 0)
+          ? Array.from(sel.options).map(o => o.value)
+          : vals;
+        Array.from(sel.options).forEach(o => { o.selected = toSelect.includes(o.value); });
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const restoreRadio = (id, val) => {
+        if (val == null) return;
+        const r = document.querySelector(`#${id} input[type=radio][value="${val}"]`);
+        if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+      };
+      restoreInterval('filter-periodo', s.periodo);
+      restoreInterval('filter-estrato', s.estratoRange);
+      restoreMulti('filter-ciudad', s.ciudad);
+      restoreMulti('filter-facultad', s.facultad);
+      restoreMulti('filter-admision', s.admision);
+      restoreMulti('filter-estatus', s.estatus);
+      if (s.configs) {
+        window._configsList = s.configs.map(c => ({ ...c }));
+        renderConfigPanel();
+        pushConfigs();
+      }
+      if (s.attributesSelected && window._mainPS) {
+        const saved = s.attributesSelected;
+        window._mainPS.redefine(
+          "viewof attributesSelected",
+          ["catCols", "multiAutoSelect"],
+          (catCols, multiAutoSelect) => {
+            const value = saved.filter(d => catCols.includes(d));
+            return multiAutoSelect({
+              options: catCols,
+              value: value.length ? value : ['GRUPO_FACULT', 'ESTATUS_ESTUDIANTE'].filter(d => catCols.includes(d)),
+              label: "Attributes to display"
+            });
+          }
+        );
+      }
+      if (s.activeTab) {
+        const tabBtn = document.querySelector(`.tab-btn[data-tab="${s.activeTab}"]`);
+        if (tabBtn) tabBtn.click();
+      }
+      if (s.colorMode) {
+        if (window._colorModeMutable) window._colorModeMutable.value = s.colorMode;
+        const icicleSelect = document.querySelector('#icicle-chart-container select');
+        if (icicleSelect) icicleSelect.value = s.colorMode;
+      }
+      // Refresh overview and stats after any state restoration
+      setTimeout(() => {
+        if (typeof updateFilterOverview === 'function') updateFilterOverview();
+        if (typeof updateFilterStats === 'function') updateFilterStats();
+      }, 50);
+    }
+
+    function getChartSvg(activeTab) {
+      if (activeTab === 'parallel-sets') {
+        // Outer SVG is window-width wide; the actual parsets chart is the nested inner SVG
+        return document.querySelector('#chart-container svg > svg') ||
+               document.querySelector('#chart-container svg');
+      }
+      return document.querySelector('#icicle-chart-container svg');
+    }
+
+    function saveView() {
+      const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
+      const svg = getChartSvg(activeTab);
+      let svgHTML = '<p style="color:#aaa;padding:8px">No chart rendered yet</p>';
+      if (svg) {
+        const clone = svg.cloneNode(true);
+        if (!clone.getAttribute('viewBox')) {
+          const w = svg.getAttribute('width') || svg.getBoundingClientRect().width;
+          const h = svg.getAttribute('height') || svg.getBoundingClientRect().height;
+          if (w && h) clone.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        }
+        clone.removeAttribute('width');
+        clone.removeAttribute('height');
+        svgHTML = clone.outerHTML;
+      }
+      const state = captureFilterState();
+      savedViews.unshift({
+        id: Date.now(),
+        label: `View ${savedViews.length + 1}`,
+        timestamp: new Date().toLocaleTimeString(),
+        activeTab,
+        svgHTML,
+        state,
+        summary: buildFilterSummary(state),
+        insight: '',
+      });
+      renderSavedViews();
+    }
+
+    function renderSavedViews() {
+      const container = document.getElementById('saved-views');
+      document.getElementById('save-count').textContent =
+        savedViews.length ? `(${savedViews.length} saved views)` : '';
+      container.innerHTML = '';
+      savedViews.forEach((view, i) => {
+        const card = document.createElement('div');
+        card.className = 'snapshot-card' + (i === 0 ? ' promoted' : '');
+        card.innerHTML = `
+          <div class="snapshot-header">
+            <strong>${i === 0 ? '&#9733; ' : ''}${view.label}</strong>
+            <span class="snapshot-time">${view.timestamp} &middot; ${view.activeTab}</span>
+            <div class="snapshot-actions">
+              ${i > 0 ? `<button onclick="moveView(${view.id}, -1)">&#9650;</button>` : ''}
+              ${i < savedViews.length - 1 ? `<button onclick="moveView(${view.id}, 1)">&#9660;</button>` : ''}
+              <button class="btn-delete" onclick="deleteView(${view.id})">&#x2715;</button>
+            </div>
+          </div>
+          <div class="snapshot-filters">${view.summary}</div>
+          <div class="snapshot-body">
+            <div class="snapshot-insight">
+              <label>Insights</label>
+              <textarea placeholder="Add your observations here…" data-view-id="${view.id}">${view.insight || ''}</textarea>
+            </div>
+            <div class="snapshot-svg-wrap">${view.svgHTML}</div>
+          </div>
+        `;
+        card.querySelector('textarea').addEventListener('input', (e) => {
+          const v = savedViews.find(v => v.id === view.id);
+          if (v) v.insight = e.target.value;
+        });
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button') || e.target.tagName === 'TEXTAREA') return;
+          logEvent('view_card_expand', { label: view.label, id: view.id, tab: view.activeTab });
+        });
+        container.appendChild(card);
+      });
+    }
+
+    function deleteView(id) {
+      savedViews = savedViews.filter(v => v.id !== id);
+      renderSavedViews();
+    }
+
+    function moveView(id, dir) {
+      const i = savedViews.findIndex(v => v.id === id);
+      if (i < 0) return;
+      const j = i + dir;
+      if (j < 0 || j >= savedViews.length) return;
+      [savedViews[i], savedViews[j]] = [savedViews[j], savedViews[i]];
+      if (j === 0) restoreFilterState(savedViews[0].state);
+      renderSavedViews();
+    }
+
+    // ── Icicle section-height slider ──
+    (function() {
+      const DEFAULT = Math.round(800 / 7); // ~114px
+      const container = document.getElementById('icicle-height-control');
+      container.innerHTML = `
+        <label style="display:block;font-size:11px;color:#444;margin-bottom:4px;">Row height: <span id="icicle-height-val">${DEFAULT}</span>px</label>
+        <input type="range" min="50" max="200" step="5" value="${DEFAULT}" style="width:100%">
+      `;
+      container.querySelector('input').addEventListener('input', function() {
+        document.getElementById('icicle-height-val').textContent = this.value;
+        if (window._mainIcicle) {
+          window._mainIcicle.redefine("myBandHeight", [], () => +this.value);
+        }
+        logEvent('icicle_height_change', { value: +this.value });
+      });
+    })();
+
+    document.getElementById('icicle-sort-alpha').addEventListener('change', function() {
+      if (window._mainIcicle) {
+        const checked = this.checked;
+        window._mainIcicle.redefine("sortAlpha", [], () => checked);
+      }
+    });
+
+    document.getElementById('save-view-btn').addEventListener('click', saveView);
+
+    // ── i18n helpers ──
+    window.applyI18n = function applyI18n() {
+      const _t = window.t || (k => k);
+      // Header buttons
+      const saveBtn = document.getElementById('save-view-btn');
+      if (saveBtn && !saveBtn.disabled) saveBtn.textContent = _t('save_view');
+      const shareBtn = document.getElementById('copy-link-btn');
+      if (shareBtn && !shareBtn.disabled) shareBtn.textContent = _t('share');
+      // Filter overview static text
+      const filterLabel = document.querySelector('.filter-overview-label');
+      if (filterLabel) filterLabel.textContent = _t('active_filters') + ':';
+      const resetBtn = document.getElementById('reset-filters-btn');
+      if (resetBtn) { const d = resetBtn.disabled; resetBtn.textContent = _t('clear_filters'); resetBtn.disabled = d; }
+      // Filter toggle buttons (Simple / Advanced)
+      document.querySelectorAll('.filter-toggle-btn').forEach(btn => {
+        btn.textContent = _t(btn.dataset.filter);
+      });
+      // Sort-alpha label (checkbox is a child node)
+      const sortLabel = document.querySelector('label[for="icicle-sort-alpha"], #icicle-sort-alpha')?.closest('label');
+      if (sortLabel) {
+        const cb = sortLabel.querySelector('input');
+        sortLabel.textContent = ' ' + _t('sort_alpha');
+        if (cb) sortLabel.prepend(cb);
+      }
+      // Row height label
+      const hc = document.getElementById('icicle-height-control');
+      if (hc) {
+        const lbl = hc.querySelector('label');
+        const valSpan = document.getElementById('icicle-height-val');
+        if (lbl && valSpan) lbl.innerHTML = `${_t('row_height')}: <span id="icicle-height-val">${valSpan.textContent}</span>px`;
+      }
+      // Simple-selectors-row labels (inline html template, baked at cell creation time)
+      [['#filter-ciudad', 'ciudad_label'], ['#filter-facultad', 'faculty'],
+       ['#filter-admision', 'admission'], ['#filter-estatus', 'status'],
+       ['#filter-faculty', 'faculty_label']].forEach(([sel, key]) => {
+        const container = document.querySelector(sel);
+        if (!container) return;
+        container.querySelectorAll('div').forEach(d => {
+          if (!d.querySelector('select, input, div') && d.textContent.trim())
+            d.textContent = _t(key);
+        });
+      });
+      // Extra-filter column titles and search placeholders (built dynamically by syncFilterVisibility)
+      document.querySelectorAll('#extra-filters-container [data-extra-col]').forEach(wrapper => {
+        const col = wrapper.dataset.extraCol;
+        const lbl = wrapper.querySelector('div');
+        if (lbl) lbl.textContent = window.tc ? window.tc(col) : col;
+        const srch = wrapper.querySelector('input.fm-search');
+        if (srch) srch.placeholder = _t('search', 'Buscar…');
+      });
+      // Simple-sliders-row: periodo / estratoRange labels (interval widget .label div)
+      const periodoLbl = document.querySelector('#filter-periodo .label');
+      if (periodoLbl) periodoLbl.textContent = _t('period');
+      const estratoLbl = document.querySelector('#filter-estrato .label');
+      if (estratoLbl) estratoLbl.textContent = _t('stratum');
+      // Parallel sets height/tension slider titles
+      // Observable _input moves all form children into a wrapper <div>, then appends wrapper to form.
+      // Final structure: form > div(wrapper) > div(title) + input + output
+      // So the title is form > div > div (first child of wrapper).
+      [['#height-slider', 'height'], ['#tension-slider', 'tension']].forEach(([sel, key]) => {
+        const titleDiv = document.querySelector(sel + ' form div div');
+        if (titleDiv) titleDiv.textContent = _t(key);
+      });
+      // Color mode select option labels + explanation box
+      const _colorModeLabels = {
+        rank: _t('colormode_rank'), risk: _t('colormode_risk'), success: _t('colormode_success'),
+        hotspot: _t('colormode_hotspot'), outlier: _t('colormode_outlier'), fragmentation: _t('colormode_fragmentation'),
+        deviation: _t('colormode_deviation'), deviationGlobal: _t('colormode_deviationGlobal'),
+      };
+      const _isEN = i18next.language === 'en';
+      window._colorModeExplanations = {};
+      const _colorModeExplanations = window._colorModeExplanations = {
+        rank: _isEN
+          ? `<b>Group size:</b> Colors show which paths have more or fewer students.<br>
+             • <span style="color:teal">◼ Teal</span> = Largest groups<br>
+             • <span style="color:gray">◼ Mid gray</span> = Medium groups<br>
+             • <span style="color:lightgray;background:#555;padding:0 3px">◼ Light gray</span> = Small groups`
+          : `<b>Tamaño de grupos:</b> Los colores muestran qué rutas tienen más o menos estudiantes.<br>
+             • <span style="color:teal">◼ Aguamarina</span> = Los grupos más grandes<br>
+             • <span style="color:gray">◼ Gris medio</span> = Grupos medianos<br>
+             • <span style="color:lightgray;background:#555;padding:0 3px">◼ Gris claro</span> = Grupos pequeños`,
+        risk: _isEN
+          ? `<b>Risk profiles:</b> Groups paths with similar dropout and performance patterns. Colors show risk level like a thermometer.<br>
+             • Weights: dropout (35%), non-graduation (25%), low GPA (20%), few credits (10%), extended time (10%)<br>
+             • <span style="color:red">◼ Red</span> = HIGH risk<br>
+             • <span style="color:hotpink">◼ Hot pink</span> = Moderate risk<br>
+             • <span style="color:pink">◼ Light red</span> = Low risk`
+          : `<b>Perfiles de riesgo:</b> Agrupa rutas con patrones similares de deserción y rendimiento. Los colores muestran el nivel de riesgo como un termómetro.<br>
+             • Compara: deserción (35%), no graduación (25%), bajo PGA (20%), pocos créditos (10%), tiempo extendido (10%)<br>
+             • <span style="color:red">◼ Rojo</span> = ALTO riesgo<br>
+             • <span style="color:hotpink">◼ Rosa intenso</span> = Riesgo moderado<br>
+             • <span style="color:pink">◼ Rojo claro</span> = Bajo riesgo`,
+        success: _isEN
+          ? `<b>Success profiles:</b> Groups paths with similar successful graduation patterns.<br>
+             • Weights: graduation (40%), retention (30%), good GPA (15%), credits (10%), time (5%)<br>
+             • <span style="color:lightgreen">◼ Light green</span> = Higher success<br>
+             • <span style="color:hotpink">◼ Hot pink</span> = Moderate success<br>
+             • <span style="color:pink">◼ Light red</span> = Lower success`
+          : `<b>Perfiles de éxito:</b> Agrupa rutas con patrones similares de graduación exitosa.<br>
+             • Se enfoca en: graduación (40%), retención (30%), buen PGA (15%), créditos (10%), tiempo (5%)<br>
+             • <span style="color:lightgreen">◼ Verde claro</span> = Mayor éxito<br>
+             • <span style="color:hotpink">◼ Rosa intenso</span> = Éxito moderado<br>
+             • <span style="color:pink">◼ Rojo claro</span> = Menor éxito`,
+        hotspot: _isEN
+          ? `<b>Critical zones:</b> Identifies "hot spots" where high dropout rates are concentrated.<br>
+             • <span style="color:purple">◼ Purple</span> = CRITICAL zone (high dropout concentration, urgent intervention)<br>
+             • <span style="color:#7b3fa0">◼ Medium purple</span> = Caution zone<br>
+             • <span style="color:lightgray;background:#555;padding:0 3px">◼ Light gray</span> = Safe zone`
+          : `<b>Zonas críticas:</b> Identifica "puntos calientes" donde se concentran altas tasas de deserción.<br>
+             • <span style="color:purple">◼ Púrpura</span> = Zona CRÍTICA (alta concentración de deserción, intervención urgente)<br>
+             • <span style="color:#7b3fa0">◼ Morado medio</span> = Zona de precaución<br>
+             • <span style="color:lightgray;background:#555;padding:0 3px">◼ Gris claro</span> = Zona segura`,
+        outlier: _isEN
+          ? `<b>Atypical cases:</b> Identifies paths with unusual dropout rates vs. similar groups.<br>
+             • <span style="color:darkblue">◼ Dark blue</span> = VERY atypical (>2 std dev, investigate urgently)<br>
+             • <span style="color:#4a90d9">◼ Mid blue</span> = Moderately atypical<br>
+             • <span style="color:lightblue">◼ Light blue</span> = Normal pattern ✓<br>
+             • Example: if "GPA &gt; 3.8" typically has 5% dropout but a path shows 30%, it is highlighted in dark blue`
+          : `<b>Casos atípicos:</b> Identifica rutas con tasas de deserción inusuales vs. grupos similares.<br>
+             • <span style="color:darkblue">◼ Azul oscuro</span> = MUY atípico (>2 desviaciones estándar, investigar urgente)<br>
+             • <span style="color:#4a90d9">◼ Azul medio</span> = Atípico moderado<br>
+             • <span style="color:lightblue">◼ Azul claro</span> = Patrón normal ✓<br>
+             • Ejemplo: Si "PGA mayor a 3.8" típicamente tiene 5% deserción, pero una ruta tiene 30%, se resalta en azul oscuro`,
+        fragmentation: _isEN
+          ? `<b>Path fragmentation:</b> Shows how much students in a path diverge into different next steps at each transition. High fragmentation (orange) means students take many different paths, while low fragmentation (gray) means most students follow the same path.<br>
+             • <span style="color:#d73027">◼ Orange</span> = High fragmentation (students diverge into many different paths)<br>
+             • <span style="color:#4575b4">◼ Gray</span> = Low fragmentation (most students follow the same path)`
+          : `<b>Fragmentación de rutas:</b> Muestra qué tan dispersos están los estudiantes de una ruta en diferentes siguientes pasos en cada transición. Alta fragmentación (naranja) significa que los estudiantes toman muchos caminos diferentes, mientras que baja fragmentación (gris) significa que la mayoría sigue el mismo camino.<br>
+             • <span style="color:#d73027">◼ Naranja</span> = Alta fragmentación (estudiantes divergen en muchos caminos diferentes)<br>
+             • <span style="color:#4575b4">◼ Gris</span> = Baja fragmentación (la mayoría de estudiantes sigue el mismo camino)`,
+        deviation: _isEN
+          ? `<b>Per level proportion deviation:</b> Shows whether a subgroup over- or under-represents a category vs. its global proportion. Each level uses its own independent color scale, so intensity is only comparable within the same level.<br>
+             • <span style="color:#4575b4">◼ Blue</span> = Over-represented (e.g. ACTIVE is 58.8% here vs 52.3% globally)<br>
+             • <span style="color:#ffffbf;background:#999;padding:0 3px">◼ Yellow</span> = Equal to global proportion (no deviation)<br>
+             • <span style="color:#d73027">◼ Red</span> = Under-represented (e.g. ACTIVE is 48.7% here vs 52.3% globally)`
+          : `<b>Desviación de proporción por nivel:</b> Muestra si un subgrupo sobre o subrepresenta una categoría respecto a su proporción global. Cada nivel usa su propia escala de color independiente, por lo que la intensidad solo es comparable dentro del mismo nivel.<br>
+             • <span style="color:#4575b4">◼ Azul</span> = Sobrerepresentado (ej: ACTIVO es 58.8% aquí vs 52.3% global)<br>
+             • <span style="color:#ffffbf;background:#999;padding:0 3px">◼ Amarillo</span> = Igual a la proporción global (sin desviación)<br>
+             • <span style="color:#d73027">◼ Rojo</span> = Subrepresentado (ej: ACTIVO es 48.7% aquí vs 52.3% global)`,
+        deviationGlobal: _isEN
+          ? `<b>Global proportion deviation (shared scale):</b> Same as Per level proportion deviation but uses a single color scale across all levels, so colors are directly comparable between levels.<br>
+             • <span style="color:#4575b4">◼ Blue</span> = Over-represented<br>
+             • <span style="color:#ffffbf;background:#999;padding:0 3px">◼ Yellow</span> = Equal to the global proportion (no deviation)<br>
+             • <span style="color:#d73027">◼ Red</span> = Under-represented`
+          : `<b>Desviación de proporción global (escala compartida):</b> Igual que Desviación de proporción por nivel, pero usa una única escala de color en todos los niveles, por lo que los colores son directamente comparables entre niveles.<br>
+             • <span style="color:#4575b4">◼ Azul</span> = Sobrerepresentado<br>
+             • <span style="color:#ffffbf;background:#999;padding:0 3px">◼ Amarillo</span> = Igual a la proporción global (sin desviación)<br>
+             • <span style="color:#d73027">◼ Rojo</span> = Subrepresentado`,
+      };
+      // Update "Color by:" label and select option labels
+      window._colorModeLabels = _colorModeLabels;
+      if (window._colorByLabel) window._colorByLabel.textContent = _t('color_by');
+      document.querySelectorAll('#icicle-chart-container label, #chart-container label').forEach(lbl => {
+        if (/^color\s+(by|por)\s*:/i.test(lbl.textContent.trim())) lbl.textContent = _t('color_by');
+      });
+      document.querySelectorAll('#icicle-chart-container select, #chart-container select').forEach(sel => {
+        Array.from(sel.options).forEach(opt => {
+          const label = _colorModeLabels[opt.value];
+          if (label) opt.textContent = label;
+        });
+      });
+      // Update the explanation div for the current color mode
+      const _currentMode = window._currentColorMode || 'rank';
+      if (typeof window._updateColorModeExplanation === 'function') {
+        window._updateColorModeExplanation(_currentMode);
+      } else {
+        // Fallback: find explanation div by rgb-normalized border color
+        const _explHtml = _colorModeExplanations[_currentMode];
+        if (_explHtml) {
+          document.querySelectorAll('#icicle-chart-container [style*="border-left"], #chart-container [style*="border-left"]').forEach(el => {
+            const bl = el.style.borderLeft || '';
+            if (bl.includes('rgb(33, 150, 243)') || bl.includes('2196F3')) el.innerHTML = _explHtml;
+          });
+        }
+      }
+      // Swatch labels (re-render with current language)
+      if (typeof window.updateSwatchLabels === 'function') window.updateSwatchLabels(window._currentColorMode || 'rank');
+      // Refresh dynamic panels (skip if a config input is focused to avoid destroying it)
+      if (typeof renderConfigPanel === 'function' && !document.activeElement?.closest('#configs-panel')) renderConfigPanel();
+      updateFilterOverview();
+      updateFilterStats();
+    }
+    window.applyI18n = applyI18n;
+
+    // Translate SVG text labels in the charts (column names + categorical values)
+    function _translateChartLabels() {
+      if (!window.tc) return;
+
+      // 1. SVG text/tspan elements — strip sort indicators (↑ ↓) before lookup, re-append after
+      // #chart-container parsets renders dimension names inside tspan.name (parent <text> has combined content)
+      document.querySelectorAll('#chart-container tspan, #chart-container text, #icicle-chart-container text, #navio-filter text').forEach(el => {
+        const raw = el.textContent.trim();
+        if (!raw) return;
+        const m = raw.match(/^(.*?)\s*(↑|↓)$/);
+        const core = m ? m[1].trim() : raw;
+        const suffix = m ? ' ' + m[2] : '';
+        const asCol = window.tc(core);
+        if (asCol !== core) { el.textContent = asCol + suffix; return; }
+        if (!suffix && window.tv) {
+          const asVal = window.tv(raw);
+          if (asVal !== raw) el.textContent = asVal;
+        }
+      });
+
+      // 2. Navio filterExplanation HTML divs — replace uppercase column-name tokens
+      document.querySelectorAll('#navio-filter .filterExplanation div').forEach(el => {
+        const orig = el.textContent;
+        if (!orig.trim()) return;
+        const replaced = orig.replace(/[A-Z][A-Z0-9_]{2,}/g, tok => {
+          const col = window.tc(tok);
+          if (col !== tok) return col;
+          if (window.tv) { const val = window.tv(tok); if (val !== tok) return val; }
+          return tok;
+        });
+        if (replaced !== orig) el.textContent = replaced;
+      });
+    }
+    window._translateChartLabels = _translateChartLabels;
+
+    // Patch multiAutoSelect datalist options to show translated labels.
+    // data-raw stores the original column name so toggling back/forth always starts from raw.
+    // A capture-phase input listener reverse-maps translated → raw before the library sees it,
+    // so the library can still match the option in its internal array.
+    function _patchMultiAutoSelectDatalist() {
+      if (!window.tc) return;
+      const container = document.getElementById('attribute-select');
+      if (!container) return;
+
+      // multiAutoSelect appends <datalist> outside #attribute-select, so look up by list attr.
+      container.querySelectorAll('input[list]').forEach(input => {
+        const datalist = document.getElementById(input.getAttribute('list'));
+        if (!datalist) return;
+        const transToRaw = {};
+        datalist.querySelectorAll('option').forEach(opt => {
+          if (!opt.dataset.raw) opt.dataset.raw = opt.value;
+          const raw = opt.dataset.raw;
+          const trans = window.tc(raw);
+          if (trans && trans !== raw) {
+            opt.value = trans;
+            transToRaw[trans] = raw;
+          }
+        });
+        if (!Object.keys(transToRaw).length) return;
+        // Capture-phase listener: reverse-map translated → raw before the library sees it
+        if (input._masTransListener) input.removeEventListener('input', input._masTransListener, true);
+        input._masTransListener = () => {
+          const mapped = transToRaw[input.value];
+          if (mapped !== undefined) input.value = mapped;
+        };
+        input.addEventListener('input', input._masTransListener, true);
+        // Re-patch when multiAutoSelect recreates datalist options after each selection
+        if (datalist._masObserver) datalist._masObserver.disconnect();
+        datalist._masObserver = new MutationObserver(() => {
+          clearTimeout(window._masPatchTimer);
+          window._masPatchTimer = setTimeout(_patchMultiAutoSelectDatalist, 100);
+        });
+        datalist._masObserver.observe(datalist, { childList: true });
+      });
+
+      // One-time: watch #attribute-select for chip additions which can change the datalist ID
+      if (!container._masContainerObserver) {
+        container._masContainerObserver = new MutationObserver(() => {
+          clearTimeout(window._masPatchTimer);
+          window._masPatchTimer = setTimeout(_patchMultiAutoSelectDatalist, 150);
+        });
+        container._masContainerObserver.observe(container, { childList: true, subtree: true });
+      }
+    }
+    window._patchMultiAutoSelectDatalist = _patchMultiAutoSelectDatalist;
+
+    // Redefine Observable selector cells with translated labels, preserving current selections.
+    // Called once on initial data load and again on every language toggle.
+    function _redefineSelectorsWithFormat() {
+      if (!window._mainPS) return;
+
+      // navioVariables: Inputs.select uses numeric <option value> indices, must redefine not DOM-patch
+      const savedNavio = (() => {
+        const container = document.querySelector('#navio-variables');
+        if (!container) return null;
+        for (const el of [container, ...container.querySelectorAll('*')]) {
+          if (Array.isArray(el.value)) return [...el.value];
+        }
+        return null;
+      })();
+      window._mainPS.redefine(
+        "viewof navioVariables",
+        ["Inputs", "dimensions", "defaultDimensions"],
+        (Inputs, dimensions, defaultDimensions) => Inputs.select(dimensions, {
+          multiple: true,
+          value: savedNavio?.length ? savedNavio.filter(d => dimensions.includes(d)) : defaultDimensions,
+          label: window.t ? window.t('navio_label') : 'Navio View (CTRL+Click)',
+          format: d => window.tc ? window.tc(d) : d
+        })
+      );
+
+      // attributesSelected: redefine to add i18n format + translated label.
+      // Uses window._savedAttributesSelected to persist user selection across
+      // every re-render triggered by catCols changes (filters, partition updates).
+      if (!window._savedAttributesSelected) {
+        // Seed from current DOM on first call only
+        const container = document.querySelector('#attribute-select');
+        if (container) {
+          for (const el of container.querySelectorAll('*')) {
+            if (Array.isArray(el.value)) { window._savedAttributesSelected = [...el.value]; break; }
+          }
+        }
+      }
+      window._mainPS.redefine(
+        "viewof attributesSelected",
+        ["catCols", "multiAutoSelect"],
+        function(catCols, multiAutoSelect) {
+          const saved = window._savedAttributesSelected;
+          const value = saved?.length ? saved.filter(d => catCols.includes(d)) : ['GRUPO_FACULT', 'ESTATUS_ESTUDIANTE'].filter(d => catCols.includes(d));
+          const sortedCols = [...catCols].sort((a, b) => {
+            const fa = window.tc ? window.tc(a) : a;
+            const fb = window.tc ? window.tc(b) : b;
+            return fa.localeCompare(fb);
+          });
+          const widget = multiAutoSelect({
+            options: sortedCols,
+            format: d => window.tc ? window.tc(d) : d,
+            value,
+            label: window.t ? window.t('attributes_label') : 'Attributes to display'
+          });
+          // Keep the global in sync with user interactions
+          widget.addEventListener('input', () => {
+            window._savedAttributesSelected = Array.isArray(widget.value) ? [...widget.value] : [];
+            if (typeof window.syncFilterVisibility === 'function') window.syncFilterVisibility();
+          });
+          return widget;
+        }
+      );
+
+
+      // DOM patch: Inputs.checkbox renders labels once at creation time.
+      // After redefine triggers a re-render, scan label elements and update text directly.
+      setTimeout(() => {
+        if (!window.tc) return;
+        const attrEl = document.querySelector('#attribute-select');
+        if (!attrEl) return;
+        attrEl.querySelectorAll('label').forEach(lbl => {
+          // Find the checkbox input — its value attribute holds the actual column name
+          const cb = lbl.querySelector('input[type="checkbox"]');
+          if (!cb) return;
+          const colName = cb.value;
+          if (!colName) return;
+          const translated = window.tc(colName);
+          if (translated === colName) return; // no translation available, leave as-is
+          // Update span text if present, otherwise scan text nodes
+          const span = lbl.querySelector('span');
+          if (span) {
+            span.textContent = translated;
+          } else {
+            lbl.childNodes.forEach(node => {
+              if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+                node.textContent = ' ' + translated;
+              }
+            });
+          }
+        });
+      }, 600);
+
+
+      // Patch multiAutoSelect datalist after Observable re-renders the component (~1s)
+      setTimeout(_patchMultiAutoSelectDatalist, 1000);
+      // Render dynamic filter selectors once data and attrs are both available
+      setTimeout(() => { if (typeof window.syncFilterVisibility === 'function') window.syncFilterVisibility(); }, 500);
+    }
+    window._redefineSelectorsWithFormat = _redefineSelectorsWithFormat;
+
+    // All columns use the unified dynamic fm-panel UI
+    const _OBS_BACKED_COLS = new Set();
+
+    function syncFilterVisibility() {
+      const selected = window._savedAttributesSelected || [];
+      const container = document.getElementById('extra-filters-container');
+      // Always use the unfiltered plain data so navio-excluded values still appear as options
+      const data = window._parallelsetDataPlain;
+
+      // If conditions not yet met, schedule a retry instead of silently doing nothing.
+      if (!container || !data || !data.length || selected.length === 0) {
+        if (!window._syncFilterRetryPending) {
+          window._syncFilterRetryPending = true;
+          setTimeout(() => { window._syncFilterRetryPending = false; syncFilterVisibility(); }, 600);
+        }
+        return;
+      }
+
+      const selectedSet = new Set(selected);
+
+      // Remove selectors for columns no longer selected
+      container.querySelectorAll('[data-extra-col]').forEach(el => {
+        if (!selectedSet.has(el.dataset.extraCol)) el.remove();
+      });
+
+      // Update order on already-existing dynamic wrappers
+      container.querySelectorAll('[data-extra-col]').forEach(el => {
+        const idx = selected.indexOf(el.dataset.extraCol);
+        el.style.order = idx >= 0 ? idx : 999;
+      });
+
+      // Patch missing values into already-rendered selectors (e.g. values absent on first load)
+      container.querySelectorAll('[data-extra-col]').forEach(wrapper => {
+        const col = wrapper.dataset.extraCol;
+        const sel = wrapper.querySelector('select');
+        if (!sel) return;
+        const existing = new Set(Array.from(sel.options).map(o => o.value));
+        const allVals = Array.from(new Set(data.map(d => d[col]).filter(v => v != null && v !== '')));
+        allVals.forEach(v => {
+          if (existing.has(String(v))) return;
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = window.tv ? window.tv(v) : v;
+          opt.selected = !window._extraFilters[col] || window._extraFilters[col].size === 0 || window._extraFilters[col].has(String(v));
+          sel.appendChild(opt);
+        });
+      });
+
+      // Known fixed-domain columns — always seed these values so network streaming doesn't omit rare categories
+      const _KNOWN_VALS = { ESTATUS_ESTUDIANTE: ['ACTIVO', 'DESERTOR', 'GRADUADO', 'INACTIVO'] };
+
+      // Add selectors for newly selected columns
+      selected.filter(col => !_OBS_BACKED_COLS.has(col)).forEach(col => {
+        if (container.querySelector(`[data-extra-col="${col}"]`)) return; // already rendered
+        const fromData = Array.from(new Set(data.map(d => d[col]).filter(v => v != null && v !== '')));
+        const vals = [...new Set([...(_KNOWN_VALS[col] || []), ...fromData])].sort();
+        if (vals.length === 0) return;
+
+        if (!window._extraFilters[col]) window._extraFilters[col] = new Set();
+
+        const wrapper = document.createElement('div');
+        wrapper.dataset.extraCol = col;
+        wrapper.style.cssText = `font-family:var(--sans-serif);width:140px;flex:none;order:${selected.indexOf(col)};`;
+
+        const label = document.createElement('div');
+        label.style.cssText = 'font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--theme-foreground-muted);margin-bottom:4px;';
+        label.textContent = (window.tc ? window.tc(col) : col);
+        wrapper.appendChild(label);
+
+        // Panel wrapping search + todo + select
+        const panel = document.createElement('div');
+        panel.className = 'fm-panel';
+
+        const search = document.createElement('input');
+        search.type = 'text';
+        search.className = 'fm-search';
+        search.placeholder = window.t ? window.t('search', 'Buscar…') : 'Buscar…';
+        panel.appendChild(search);
+
+        const todoRow = document.createElement('label');
+        todoRow.className = 'fm-todo-row';
+        const todoCb = document.createElement('input');
+        todoCb.type = 'checkbox';
+        todoCb.checked = window._extraFilters[col].size === 0;
+        todoRow.append(todoCb, document.createTextNode('\u00a0Todo'));
+        panel.appendChild(todoRow);
+
+        const sel = document.createElement('select');
+        sel.multiple = true;
+        vals.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = window.tv ? window.tv(v) : v;
+          opt.selected = window._extraFilters[col].size === 0 || window._extraFilters[col].has(String(v));
+          sel.appendChild(opt);
+        });
+
+        function applySearch() {
+          const q = search.value.toLowerCase();
+          Array.from(sel.options).forEach(o => {
+            o.style.display = q && !o.textContent.toLowerCase().includes(q) ? 'none' : '';
+          });
+        }
+        search.addEventListener('input', applySearch);
+
+        todoCb.addEventListener('change', () => {
+          if (todoCb.checked) {
+            window._extraFilters[col] = new Set();
+            Array.from(sel.options).forEach(o => { o.selected = true; });
+            if (window._notifyExtraFilters) window._notifyExtraFilters(Date.now());
+          }
+        });
+
+        sel.addEventListener('change', () => {
+          const chosen = new Set(Array.from(sel.selectedOptions).map(o => o.value));
+          window._extraFilters[col] = chosen.size === vals.length ? new Set() : chosen;
+          todoCb.checked = window._extraFilters[col].size === 0;
+          if (window._notifyExtraFilters) window._notifyExtraFilters(Date.now());
+        });
+
+        sel.style.cssText = 'width:100%;box-sizing:border-box;height:110px;min-height:60px;max-height:400px;display:block;margin-top:2px;resize:vertical;overflow-y:auto;';
+        panel.appendChild(sel);
+        wrapper.appendChild(panel);
+        container.appendChild(wrapper);
+      });
+    }
+    window.syncFilterVisibility = syncFilterVisibility;
+
+
+    function toggleLanguage() {
+      const newLang = i18next.language === 'en' ? 'es' : 'en';
+      i18next.changeLanguage(newLang);
+      localStorage.setItem('dashboard_lang', newLang);
+      const lb = document.getElementById('lang-toggle');
+      if (lb) lb.textContent = newLang.toUpperCase();
+      applyI18n();
+
+      // Re-render Observable selectors with translated labels (preserves current selections)
+      _redefineSelectorsWithFormat();
+
+      // Nudge icicle re-render so buildTree picks up new window.tv() translations
+      if (window._icicleMutable && window._configsList)
+        window._icicleMutable.value = window._configsList.map(c => ({...c}));
+
+      // Re-apply static labels after Observable finishes re-rendering cells
+      setTimeout(applyI18n, 400);
+      // After charts finish re-rendering, translate SVG axis/value text
+      setTimeout(_translateChartLabels, 1500);
+    }
+    window.toggleLanguage = toggleLanguage;
+
+    // Apply i18n once the page is fully loaded (sets initial language on static elements)
+    // Also translate chart labels after initial render completes
+    window.addEventListener('load', () => {
+      setTimeout(applyI18n, 100);
+      setTimeout(_translateChartLabels, 4000);
+      setTimeout(_patchMultiAutoSelectDatalist, 5000);
+
+      // Helper: attach MutationObserver + click listener to a chart container.
+      // Uses requestAnimationFrame for near-instant translation after each render,
+      // with a 200ms backup pass to catch any late-inserted nodes.
+      function _watchChartContainer(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let rafId = null;
+        let backupId = null;
+        new MutationObserver(() => {
+          if (rafId) cancelAnimationFrame(rafId);
+          clearTimeout(backupId);
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            window._translateChartLabels();
+            backupId = setTimeout(window._translateChartLabels, 200);
+          });
+        }).observe(el, { childList: true, subtree: true, characterData: true });
+        el.addEventListener('click', () => {
+          requestAnimationFrame(window._translateChartLabels);
+        });
+      }
+
+      // Guard navio variable selector: warn before clearing active brush filters.
+      // Intercepts at document capture-phase mousedown so navio's own document listeners
+      // (which clear the brush on any external click) never see the event until confirmed.
+      (function _watchNavioVarSelect() {
+        const modal = document.getElementById('navio-guard-modal');
+        const msgEl = document.getElementById('navio-guard-msg');
+        const okBtn = document.getElementById('navio-guard-ok');
+        const cancelBtn = document.getElementById('navio-guard-cancel');
+        if (!modal || window._navioGuardDocAttached) return;
+        window._navioGuardDocAttached = true;
+
+        function getHost() { return document.getElementById('navio-variables'); }
+        function getSel()  { const h = getHost(); return h && h.querySelector('select'); }
+
+        function cleanup() {
+          modal.style.display = 'none';
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+        }
+
+        function showGuard(onConfirm) {
+          const lang = (typeof i18next !== 'undefined' && i18next.language || 'es').startsWith('en') ? 'en' : 'es';
+          msgEl.textContent = lang === 'en'
+            ? 'Changing the Navio columns will clear your active brush filters. Click Continue, then make your selection.'
+            : 'Cambiar las columnas del Navio borrará los filtros activos. Haz clic en Continuar y luego en tu selección.';
+          okBtn.textContent     = lang === 'en' ? 'Continue' : 'Continuar';
+          cancelBtn.textContent = lang === 'en' ? 'Cancel'   : 'Cancelar';
+          modal.style.display = 'flex';
+          okBtn.onclick  = () => { cleanup(); onConfirm(); };
+          cancelBtn.onclick = cleanup;
+        }
+
+        // Document-level capture: runs before navio's listeners, which clear the brush
+        // on any external mousedown.  We fully suppress the event, show the modal, and
+        // if confirmed we disarm the guard for the very next click inside the selector.
+        document.addEventListener('mousedown', function(e) {
+          const host = getHost();
+          if (!host || !host.contains(e.target)) return; // not our widget
+
+          const sel = getSel();
+          if (!sel) return;
+
+          // One-shot disarm: user already confirmed, let this next click go through
+          if (host._navioGuardDisarmed) {
+            host._navioGuardDisarmed = false;
+            return;
+          }
+
+          if (!window._navioActive) {
+            // No active filter — just snapshot for the keyboard fallback guard
+            host._navioVarsPrev = Array.from(sel.options).filter(o => o.selected).map(o => o.value);
+            return;
+          }
+
+          // Active filter — block entirely so navio never clears its brush on this click
+          e.stopImmediatePropagation();
+          e.stopPropagation();
+          e.preventDefault();
+
+          showGuard(function onConfirm() {
+            // Disarm guard for the user's very next click inside the selector
+            host._navioGuardDisarmed = true;
+          });
+        }, true);
+
+        // Input fallback: catches keyboard-driven changes (arrow keys, etc.)
+        document.addEventListener('input', function(e) {
+          const host = getHost();
+          if (!host || !host.contains(e.target)) return;
+          if (host._navioGuardConfirmed) { host._navioGuardConfirmed = false; return; }
+          if (!window._navioActive) return;
+
+          const sel = getSel();
+          if (!sel) return;
+          const newSel  = Array.from(sel.options).filter(o => o.selected).map(o => o.value);
+          const prevSel = host._navioVarsPrev || [];
+          if (newSel.slice().sort().join() === prevSel.slice().sort().join()) return;
+
+          // Restore and block
+          Array.from(sel.options).forEach(o => { o.selected = prevSel.includes(o.value); });
+          e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault();
+
+          showGuard(function onConfirm() {
+            host._navioGuardConfirmed = true;
+            const sel2 = getSel();
+            if (!sel2) return;
+            Array.from(sel2.options).forEach(o => { o.selected = newSel.includes(o.value); });
+            sel2.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+        }, true);
+      })();
+
+      // Navio re-draws SVG on every title click / brush interaction
+      _watchChartContainer('navio-filter');
+      // Parallel sets re-draws SVG on every dimension change / filter interaction
+      _watchChartContainer('chart-container');
+      // Icicle re-draws SVG when hierarchy changes
+      _watchChartContainer('icicle-chart-container');
+    });
+  </script>
+
+  <!-- ── Variable Dictionary: data + drawer logic ── -->
+  <script>
+  (function() {
+    // Each entry: col = actual SQL column name, desc = { en, es }
+    // The displayed name is resolved via window.tc(col) so it follows the language toggle.
+    const DICT_SECTIONS = [
+      {
+        title: { en: "Enrollment", es: "Matrícula" },
+        vars: [
+          { col: "PRIMER_PERIODO",   desc: { en: "First semester enrolled as undergraduate (e.g. 201510 = 2015 sem 1)", es: "Primer semestre matrículado en pregrado (ej. 201510 = 2015 sem 1)" } },
+          { col: "ULTIMO_PERIODO",   desc: { en: "Most recent undergraduate semester on record",                      es: "Semestre de pregrado más reciente en el registro" } },
+          { col: "TOTAL_SEMESTRES",  desc: { en: "Total enrolled semesters calculated based on registered credit load equivalence per semester", es: "Total de semestres, calculado según la equivalencia de carga de créditos inscritos por semestre" } },
+          { col: "PROGRAMA_PRINCIPAL",desc:{ en: "Student's primary enrolled program code",            es: "Código del programa principal, actual, o del que se fue" } },
+          { col: "PROGRAMA_DOBLE",   desc: { en: "Second program code (double-degree students only)",  es: "Código del segundo programa (solo si tiene)" } },
+          { col: "GRUPO_FACULT",     desc: { en: "Grouped faculty according to curricula",                     es: "Etiqueta agrupada de facultades con pensum cercano" } },
+          { col: "CODIGO_FACULTAD",  desc: { en: "Faculty code abbreviation:<br><table style='margin-top:4px;border-collapse:collapse;font-size:11px'><tr><td style='padding:1px 8px 1px 0'><b>CIEN</b></td><td>Ciencias</td></tr><tr><td><b>MEDI</b></td><td>Medicina</td></tr><tr><td><b>CISO</b></td><td>Ciencias Sociales</td></tr><tr><td><b>ARTE</b></td><td>Artes y Humanidades</td></tr><tr><td><b>DECA</b></td><td>Decanatura de Estudiantes</td></tr><tr><td><b>INGE</b></td><td>Ingeniería</td></tr><tr><td><b>DERE</b></td><td>Derecho</td></tr><tr><td><b>ADMI</b></td><td>Administración</td></tr><tr><td><b>ARQT</b></td><td>Arquitectura y Diseño</td></tr><tr><td><b>EDUC</b></td><td>Educación</td></tr><tr><td><b>EGOB</b></td><td>Escuela de Gobierno</td></tr><tr><td><b>ECON</b></td><td>Economía</td></tr></table>", es: "Código de facultad:<br><table style='margin-top:4px;border-collapse:collapse;font-size:11px'><tr><td style='padding:1px 8px 1px 0'><b>CIEN</b></td><td>Ciencias</td></tr><tr><td><b>MEDI</b></td><td>Medicina</td></tr><tr><td><b>CISO</b></td><td>Ciencias Sociales</td></tr><tr><td><b>ARTE</b></td><td>Artes y Humanidades</td></tr><tr><td><b>DECA</b></td><td>Decanatura de Estudiantes</td></tr><tr><td><b>INGE</b></td><td>Ingeniería</td></tr><tr><td><b>DERE</b></td><td>Derecho</td></tr><tr><td><b>ADMI</b></td><td>Administración</td></tr><tr><td><b>ARQT</b></td><td>Arquitectura y Diseño</td></tr><tr><td><b>EDUC</b></td><td>Educación</td></tr><tr><td><b>EGOB</b></td><td>Escuela de Gobierno</td></tr><tr><td><b>ECON</b></td><td>Economía</td></tr></table>", es: "Código de facultad:<br><table style='margin-top:4px;border-collapse:collapse;font-size:11px'><tr><td style='padding:1px 8px 1px 0'><b>CIEN</b></td><td>Ciencias</td></tr><tr><td><b>MEDI</b></td><td>Medicina</td></tr><tr><td><b>CISO</b></td><td>Ciencias Sociales</td></tr><tr><td><b>ARTE</b></td><td>Artes y Humanidades</td></tr><tr><td><b>DECA</b></td><td>Decanatura de Estudiantes</td></tr><tr><td><b>INGE</b></td><td>Ingeniería</td></tr><tr><td><b>DERE</b></td><td>Derecho</td></tr><tr><td><b>ADMI</b></td><td>Administración</td></tr><tr><td><b>ARQT</b></td><td>Arquitectura y Diseño</td></tr><tr><td><b>EDUC</b></td><td>Educación</td></tr><tr><td><b>EGOB</b></td><td>Escuela de Gobierno</td></tr><tr><td><b>ECON</b></td><td>Economía</td></tr></table>" } },
+          { col: "PROGRAMA_ORIGEN",  desc: { en: "Original program when the student first enrolled in their first semester",   es: "Programa en el que el estudiante ingresó en su primer semestre" } },
+        ]
+      },
+      {
+        title: { en: "Academic Outcome", es: "Resultado Académico" },
+        vars: [
+          { col: "ESTATUS_ESTUDIANTE",   desc: { en: "Final status: GRADUATE, DROPOUT, ACTIVE, INACTIVE, where INACTIVE student is the one who hasnt enrolled in the last 2 semesters and DROPOUT in 3 or more semesters",    es: "Estado final: GRADUADO, DESERTOR, ACTIVO, INACTIVO, donde un estudiante INACTIVO es aquel que lleva 1 o 2 semestres sin matricularse y DESERTOR 3 o más semestres" } },
+          { col: "ESTATUS_TRANSFERENCIAS",desc:{ en: "Status with transfer count appended (if transferred)", es: "Estado con cantidad de transferencias (si aplica)" } },
+        ]
+      },
+      {
+        title: { en: "Academic Performance", es: "Desempeño Académico" },
+        vars: [
+          { col: "PGA",                          desc: { en: "Cumulative GPA (scale 0–5)",                               es: "Promedio general acumulado (escala 0–5)" } },
+          { col: "PORCENTAJE_CREDITOS_APROBADOS", desc: { en: "Ratio of approved credits to total attempted (0–1)",       es: "Razón de créditos aprobados sobre total intentados (0–1)" } },
+          { col: "GRUPO_TASA_APROBACION",         desc: { en: "Credit-completion band: < 50%, 50–69%, 70–79%, ≥ 80%",             es: "Banda de créditos aprobados: < 50%, 50–69%, 70–79%, ≥ 80%" } },
+        ]
+      },
+      {
+        title: { en: "Academic Risk Indicators (cumulative totals)", es: "Indicadores de Riesgo Académico (acumulados)" },
+        vars: [
+          { col: "SUSPENSIONES_ACUMULADAS",         desc: { en: "Total academic suspensions accumulated",      es: "Total de suspensiones academicas acumuladas" } },
+          { col: "PRUEBAS_ACADEMICAS_ACUMULADAS",   desc: { en: "Total academic-probation checks accumulated",               es: "Total de pruebas académicas acumuladas" } },
+          { col: "INCOMPLETOS_TOTALES_ACUMULADOS",  desc: { en: "Total incomplete grades accumulated",                        es: "Total de incompletos acumulados" } },
+          // { col: "grupo_semestre",                  desc: { en: "Semesters split into two groups: above/below the threshold", es: "Semestres divididos en dos grupos: por encima/debajo del umbral" } },
+        ]
+      },
+      {
+        title: { en: "Admissions & Background", es: "Admisiones y Contexto" },
+        vars: [
+          { col: "TIPO_ADMISION",  desc: { en: "Process by which the student was admitted",             es: "Proceso por el que fue admitido el estudiante" } },
+          { col: "ESTRATO_SOCIAL", desc: { en: "Socioeconomic stratum (1–6)",                          es: "Estrato socioeconómico (1–6)" } },
+          { col: "CAT_CIUDADES",   desc: { en: "High-school city grouped into 4 categories:<br><table style='margin-top:4px;border-collapse:collapse;font-size:11px'><tr><th style='text-align:left;padding-right:12px'>Category</th><th style='text-align:left'>Included cities</th></tr><tr><td><b>BOGOTÁ, CHÍA</b></td><td>Bogotá D.C., Bogotá, Chía</td></tr><tr><td><b>MAIN CITIES</b></td><td>Medellín, Cali, Barranquilla, Cartagena</td></tr><tr><td><b>INTERMEDIATE CITIES</b></td><td>Bucaramanga, Floridablanca, Girón, Piedecuesta, Pereira, Dosquebradas, Manizales, Armenia, Ibagué, Neiva, Cúcuta, Villavicencio, Santa Marta, Montería, Valledupar, Pasto, Popayán, Tunja, Sincelejo, Riohacha, Yopal, Quibdó</td></tr><tr><td><b>SMALL & MEDIUM CITIES</b></td><td>All other cities</td></tr></table>", es: "Ciudad del colegio agrupada en 4 categorías:<br><table style='margin-top:4px;border-collapse:collapse;font-size:11px'><tr><th style='text-align:left;padding-right:12px'>Categoría</th><th style='text-align:left'>Ciudades incluidas</th></tr><tr><td><b>BOGOTÁ, CHÍA</b></td><td>Bogotá D.C., Bogotá, Chía</td></tr><tr><td><b>CIUDADES PRINCIPALES</b></td><td>Medellín, Cali, Barranquilla, Cartagena</td></tr><tr><td><b>CIUDADES INTERMEDIAS</b></td><td>Bucaramanga, Floridablanca, Girón, Piedecuesta, Pereira, Dosquebradas, Manizales, Armenia, Ibagué, Neiva, Cúcuta, Villavicencio, Santa Marta, Montería, Valledupar, Pasto, Popayán, Tunja, Sincelejo, Riohacha, Yopal, Quibdó</td></tr><tr><td><b>PEQUEÑAS Y MEDIANAS</b></td><td>Todas las demás ciudades</td></tr></table>"} },
+          { col: "GRUPO_COLEGIO",  desc: { en: "High-school grouped by Saber11 median score",          es: "Colegio del estudiante agrupado por mediana de Saber11 menor a 340 y mayor a 340" } },
+          { col: "ULTIMO_FINANCIAMIENTO", desc: { en: "Last recorded financing type",                  es: "Último tipo de financiamiento registrado" } },
+          { col: "PROGRAMA_ANTERIOR",     desc: { en: "Previous program (students who transferred in)",es: "Programa anterior (estudiantes que se transfirieron)" } },
+          { col: "CANT_TRANSFERENCIAS",     desc: { en: "Total transfers of program",es: "Total de transferencias de programa" } },
+        ]
+      },
+    ];
+
+    function _dictLang() {
+      const l = (typeof i18next !== 'undefined' && i18next.language) || 'es';
+      return l.startsWith('en') ? 'en' : 'es';
+    }
+
+    const SCOPE_NOTE = {
+      en: {
+        title: "Dataset scope",
+        html: `<ul>
+          <li><b>Only Pregrado</b> students are included — students currently enrolled in an undergraduate program, plus students who where once undergraduate.</li>
+          <li><b>Excluded:</b> Educación Continua, exclusive Posgrado, exchange students (Intercambio), and the Open-Year program (OPYE).</li>
+          <li><b>Period:</b> Records from <b>2015</b> onwards only (first enrollment after 201500).</li>
+          <li>Students with no recorded academic status (ACTIVE, GRADUATE...) are excluded.</li>
+        </ul>`
+      },
+      es: {
+        title: "Alcance del conjunto de datos",
+        html: `<ul>
+          <li>Solo se incluyen estudiantes de <b>Pregrado</b> — estudiantes actualmente en un programa de pregrado, más estudiantes que alguna vez estuvieron en pregrado.</li>
+          <li><b>Excluidos:</b> Educación Continua, Posgrado exclusivo, estudiantes de intercambio y el programa Open Year (OPYE).</li>
+          <li><b>Período:</b> Solo registros desde <b>2015</b> en adelante (primer período posterior a 201500).</li>
+          <li>Estudiantes sin estado académico (ACTIVO, GRADUADO...) registrado son excluidos.</li>
+        </ul>`
+      }
+    };
+
+    function renderDictionary() {
+      const lang = _dictLang();
+      const tc = window.tc || (c => c);
+      const titles = { en: "Variable Dictionary", es: "Diccionario de Variables" };
+      document.getElementById('dict-title').textContent = titles[lang];
+      const note = SCOPE_NOTE[lang];
+      const noteHTML = `<div class="dict-scope-note"><strong>${note.title}</strong>${note.html}</div>`;
+      document.getElementById('dict-content').innerHTML = noteHTML + DICT_SECTIONS.map(s => `
+        <div class="dict-section">
+          <h4 class="dict-section-title">${s.title[lang]}</h4>
+          <table class="dict-table">
+            ${s.vars.map(v => `
+              <tr>
+                <td class="dict-varname">${tc(v.col)}</td>
+                <td class="dict-desc">${v.desc[lang]}</td>
+              </tr>`).join('')}
+          </table>
+        </div>`).join('');
+    }
+
+  
+    const INSTRUCTIONS = [
+      
+      {
+        id: "parsets",
+        title: { en: "Parallel sets — reading flows", es: "Parallel Sets — lectura de flujos" },
+        gif: "gifs/parallelsets-demo.jpeg", 
+        content: {
+          en: `<p>Each vertical axis represents a categorical variable. The <b>ribbons</b> between axes show how students flow from one category to another. Ribbon thickness is proportional to the number of students.</p>
+               <ul>
+                 <li>Use <b>Attributes to display</b> to add or remove axes.</li>
+                 <li>Drag an axis label to reorder the axes.</li>
+                 <li>Click a ribbon segment to highlight that subgroup across all axes.</li>
+                 <li>Use the <b>Variables to partition</b> config panel to split a numeric variable into quartiles or deciles or partition by a specific threshold and add it as an axis.</li>
+               </ul>
+               <p><b>Tooltip percentages</b> — hovering a ribbon shows three values:</p>
+               <ul>
+                 <li><b>%</b> — share of the <em>entire selected population</em> that flows through this ribbon.</li>
+                 <li><b>% Rel</b> — share <em>relative to the previous level</em> (the source category on the left axis). Answers: "of all students in that group, what fraction goes here?"</li>
+                 <li><b>% Color</b> — only meaningful with 3 or more axes. A single color origin can split across many intermediate values before converging again at a later axis. <b>% Color</b> is the share of <em>all ribbons of that color that reach the same destination</em>, letting you compare paths that appear fragmented in the middle but land in the same final category.</li>
+               </ul>`,
+          es: `<p>Cada eje vertical representa una variable categórica. Los <b>lazos</b> entre ejes muestran cómo fluyen los estudiantes de una categoría a otra. El grosor del lazo es proporcional al número de estudiantes.</p>
+               <ul>
+                 <li>Usa <b>Atributos a mostrar</b> para agregar o quitar ejes.</li>
+                 <li>Arrastra la etiqueta de un eje para reordenarlos.</li>
+                 <li>Haz clic en un segmento del ribbon para resaltar ese subgrupo en todos los ejes.</li>
+                 <li>Usa el panel de <b>Variables a particionar</b> para dividir una variable numérica en cuartiles o deciles o partir en un umbral específico y agregarla como eje.</li>
+               </ul>
+               <p><b>Porcentajes del tooltip</b> — al pasar el cursor sobre un lazo se muestran tres valores:</p>
+               <ul>
+                 <li><b>%</b> — proporción de la <em>población total seleccionada</em> que pasa por este lazo.</li>
+                 <li><b>% Rel</b> — proporción <em>relativa al nivel anterior</em> (la categoría de origen en el eje izquierdo). Responde: "de todos los estudiantes en ese grupo, ¿qué fracción va aquí?"</li>
+                 <li><b>% Color</b> — relevante solo con 3 o más ejes. Un mismo origen de color puede dividirse entre muchos valores intermedios antes de converger en un eje posterior. <b>% Color</b> es la proporción de <em>todos los lazos de ese color que llegan al mismo destino final</em>, permitiendo comparar trayectorias que parecen fragmentadas en el medio pero terminan en la misma categoría.</li>
+               </ul>`
+        }
+      },
+      {
+        id: "icicle",
+        title: { en: "Icicle tree — hierarchical breakdown", es: "Icicle — desglose jerárquico" },
+        gif: "gifs/icicle.gif", 
+        content: {
+          en: `<p>The <b>Icicle</b> tab shows a top-down hierarchical view. Each level is one of the selected attributes; the width of each block is proportional to student count.</p>
+               <p><b>Groups and subgroups:</b> The <em>first</em> selected attribute defines the top-level <b>groups</b> (e.g., FACULTY_GROUP). The <em>second</em> attribute splits each group into <b>subgroups</b> (e.g., STUDENT_STATUS), and so on for deeper levels. The variable currently hovered is shown above the color swatch for the last two color modes.</p>
+               <ul>
+                 <li><b>Click a block</b> to zoom into that subtree.</li>
+                 <li>Use the breadcrumb to <b>zoom back out</b>.</li>
+                 <li>The <b>Color by</b> dropdown changes what the block colors encode (status proportion, deviation, etc.).</li>
+               </ul>
+               <p><b>Proportion deviation by level:</b> In this color mode each block is colored by how much its outcome proportion (e.g., dropout rate) <em>deviates from its parent group's proportion</em>. A subgroup that is more red/warm than its parent group has a higher-than-expected dropout rate for that group; a cooler block is below its parent's rate. This makes it easy to spot which subgroups stand out within their group, regardless of the group's overall level.</p>`,
+          es: `<p>La pestaña <b>Icicle</b> muestra una vista jerárquica de arriba hacia abajo. Cada nivel es uno de los atributos seleccionados; el ancho de cada bloque es proporcional al número de estudiantes.</p>
+               <p><b>Grupos y subgrupos:</b> El <em>primer</em> atributo seleccionado define los <b>grupos</b> del nivel superior (ej. GRUPO_FACULTAD). El <em>segundo</em> atributo divide cada grupo en <b>subgrupos</b> (ej. ESTATUS_ESTUDIANTE), y así sucesivamente en niveles más profundos. La variable sobre la que se está pasando el cursor se muestra encima de la paleta de colores para los ultimos dos modos de color.</p>
+               <ul>
+                 <li><b>Clic en un bloque</b> para hacer zoom en ese subárbol.</li>
+                 <li>Haz clic en la raíz (barra superior) o usa el breadcrumb para <b>volver atrás</b>.</li>
+                 <li>El menú <b>Color por</b> cambia lo que codifican los colores (proporción de estado, desviación, etc.).</li>
+               </ul>
+               <p><b>Desviación de proporción por nivel:</b> En este modo de color, cada bloque se colorea según cuánto se desvía su proporción de resultado (ej. tasa de deserción) <em>respecto a la proporción de su grupo padre</em>. Un subgrupo más cálido (rojo/naranja) que su grupo padre tiene una tasa mayor de la esperada para ese grupo; un bloque más frío está por debajo de la tasa del grupo. Esto permite identificar fácilmente qué subgrupos se destacan dentro de su grupo, independientemente del nivel general del grupo.</p>`
+        }
+      },
+      {
+        id: "partition",
+        title: { en: "Partition variables — for numeric variables", es: "Variables a particionar — para variables numéricas" },
+        gif: "gifs/variable-partition.gif",  
+        content: {
+          en: `<p>The <b>Variables to partition</b> config panel lets you take any <em>numeric</em> variable and split it into discrete bands that can be used as an axis in both Parallel Sets and the Icicle tree.</p>
+              <ul>
+                <li>Click <b>+</b> to add more than one partition. Choose a numeric variable from the dropdown (e.g. PGA, TOTAL_SEMESTRES).</li>
+                <li>Choose the split method: <b>Quartiles</b> (Q1/Q2/Q3/Q4) or <b>Deciles</b> (D1/D2/.../D10) to divide the distribution automatically, or <b>Threshold</b> to set an exact cut-off value manually.</li>
+                <li>Optionally choose a <b>group-by</b> variable — the quartile boundaries are then computed separately within each group, making comparisons across groups more meaningful.</li>
+                <li>When a variable is partitioned, a new derived variable is automatically created:
+                  <ul>
+                    <li><b>variable_name_Q4</b> for quartile partitions</li>
+                    <li><b>variable_name_D10</b> for decile partitions</li>
+                    <li><b>variable_name_cut(threshold)</b> for threshold partitions</li>
+                  </ul>
+                </li>
+                <li>The resulting banded variable appears automatically as an available axis in <b>Attributes to display</b>.</li>
+                <li>Click <b>− Remove</b> to delete the last partition.</li>
+              </ul>`,
+          es: `<p>El panel <b>Variables a particionar</b> permite tomar cualquier variable <em>numérica</em> y dividirla en bandas discretas que pueden usarse como eje en los Parallel Sets y en el árbol Icicle.</p>
+              <ul>
+                <li>Haz clic en <b>+</b> para añadir más de una partición. Elige una variable numérica del desplegable (ej. PGA, TOTAL_SEMESTRES).</li>
+                <li>Elige el método de corte: <b>Cuartiles</b> (Q1/Q2/Q3/Q4) o <b>Deciles</b> (D1/D2/.../D10) para dividir la distribución automáticamente, o <b>Umbral</b> para definir un valor de corte exacto de forma manual.</li>
+                <li>Opcionalmente elige una variable de <b>agrupamiento</b> — los límites de cuartiles se calculan entonces de forma independiente dentro de cada grupo, haciendo las comparaciones entre grupos más significativas.</li>
+                <li>Cuando una variable es particionada, se crea automáticamente una nueva variable derivada:
+                  <ul>
+                    <li><b>nombre_variable_Q4</b> para particiones por cuartiles</li>
+                    <li><b>nombre_variable_D10</b> para particiones por deciles</li>
+                    <li><b>nombre_variable_cut(umbral)</b> para particiones por umbral</li>
+                  </ul>
+                </li>
+                <li>La variable resultante aparece automáticamente como eje disponible en <b>Atributos a mostrar</b>.</li>
+                <li>Haz clic en <b>− Eliminar</b> para borrar la última partición.</li>
+              </ul>`
+        }
+      },
+      {
+        id: "navio",
+        title: { en: "Advanced filtering — Navio", es: "Filtro avanzado — Navio" },
+        gif: "gifs/navio.gif",  
+        content: {
+          en: `<p>The advanced filtering in Navio allows you to filter by any type of variable. Each column represents a value and each color represents a value in that column.</p>
+               <ul>
+                <li>Use the <b>Navio View</b> selector (<kbd>CTRL+Click</kbd> or <kbd>CMD+Click</kbd> for multiple selection) to choose which variables appear as columns.</li>
+                 <li><b>Click &amp; drag</b> on any column to select a range of values — the chart updates immediately.</li>
+                 <li><b>Shift &amp Click</b> to select multiple ranges per column.</li>
+                 <li><b>Alt &amp Click</b> to select EVERYTHING except the clicked range</li>
+                 <li>Click the X to clean or use the red button <b>Clear filters</b> to reset the whole Navio and any other filters.</li>
+                 <li>The active brush count is shown in the filter bar at the top right.</li>
+               </ul>`,
+          es: `<p>Los filtros avanzados permiten filtrar por cualquier tipo de varibale. Cada columna es un valor y cada color es un valor en esa columna</p>
+               <ul>
+                 <li>Usa el selector <b>Vista Navio</b> (<kbd>CTRL+Clic</kbd> o <kbd>CMD+Clic</kbd> para múltiple seleccion) para elegir qué variables aparecen como columnas.</li>
+                 <li><b>Clic y arrastra</b> sobre cualquier columna para seleccionar un rango de valores — el gráfico se actualiza de inmediato.</li>
+                 <li><b>Shift + Clic</b> para seleccionar mas de un valor por columna.</li>
+                 <li><b>Alt + Clic</b> para seleccionar TODO menos lo seleccionado con el click.</li>
+                 <li>Haz clic en las X o utiliza el boton rojo <b>Limpiar filtros</b> para reiniciar todo el Navio y cualquer filtro.</li>
+                 <li>El recuento del filtro activo se muestra en la barra de filtros superior derecha.</li>
+               </ul>`
+        }
+      },
+    ];
+
+    let _currentTab = 'variables';
+
+    function switchDictTab(tab) {
+      _currentTab = tab;
+      document.querySelectorAll('.dict-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('dict-content').classList.toggle('hidden', tab !== 'variables');
+      document.getElementById('help-content').classList.toggle('active', tab === 'instructions');
+      const titles = {
+        en: { variables: 'Variable Dictionary', instructions: 'How to use' },
+        es: { variables: 'Diccionario de Variables', instructions: 'Cómo usar' }
+      };
+      const lang = _dictLang();
+      document.getElementById('dict-title').textContent = titles[lang][tab] || tab;
+      document.querySelectorAll('.dict-tab').forEach(b => {
+        const labels = { variables: { en: ' Variables', es: ' Variables' }, instructions: { en: ' How to use', es: ' Cómo usar' } };
+        b.textContent = (labels[b.dataset.tab] || {})[lang] || b.dataset.tab;
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      if (tab === 'instructions') renderInstructions();
+      else renderDictionary();
+    }
+
+    function renderInstructions() {
+      const lang = _dictLang();
+      document.getElementById('help-content').innerHTML = INSTRUCTIONS.map(card => {
+        const gifHTML = card.gif
+          ? `<img class="help-gif" src="${card.gif}" alt="${card.title[lang]}" loading="lazy" onclick="openHelpLightbox(this.src)"><p class="help-gif-note">↑ clic para ampliar</p>`
+          : `<div class="help-gif-placeholder">[ GIF placeholder — drop a file at <code>${card.id}-demo.gif</code> in <code>src/vendor/gifs/</code> and set <code>gif: "gifs/${card.id}-demo.gif"</code> ]</div>`;
+        return `
+          <div class="help-card" id="help-card-${card.id}">
+            <div class="help-card-header" onclick="toggleHelpCard('${card.id}')">
+              <span>${card.title[lang]}</span>
+              <span class="help-card-chevron">▼</span>
+            </div>
+            <div class="help-card-body">
+              ${gifHTML}
+              ${card.content[lang]}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleHelpCard(id) {
+      document.getElementById('help-card-' + id).classList.toggle('open');
+    }
+    function openHelpLightbox(src) {
+      const lb = document.getElementById('help-lightbox');
+      document.getElementById('help-lightbox-img').src = src;
+      lb.classList.add('open');
+    }
+    window.toggleHelpCard = toggleHelpCard;
+    window.openHelpLightbox = openHelpLightbox;
+    window.switchDictTab  = switchDictTab;
+
+    function openDictDrawer(tab) {
+      document.getElementById('dict-drawer').classList.add('open');
+      document.getElementById('dict-overlay').classList.add('open');
+      switchDictTab(tab || _currentTab || 'variables');
+    }
+
+    function closeDictDrawer() {
+      document.getElementById('dict-drawer').classList.remove('open');
+      document.getElementById('dict-overlay').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeDictDrawer();
+    });
+
+    // Re-render active tab when language changes
+    const _origApplyI18n = window.applyI18n;
+    window.applyI18n = function() {
+      if (_origApplyI18n) _origApplyI18n.apply(this, arguments);
+      if (document.getElementById('dict-drawer').classList.contains('open')) {
+        switchDictTab(_currentTab);
+      }
+    };
+
+    window.openDictDrawer  = openDictDrawer;
+    window.closeDictDrawer = closeDictDrawer;
+  })();
+  </script>
+</body>
+</html>
